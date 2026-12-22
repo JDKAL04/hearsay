@@ -2,7 +2,7 @@
 from collections import Counter
 from dataclasses import dataclass, field
 
-import networkx as nx
+import numpy as np
 
 from .model import Dataset
 from .network import EgoView
@@ -41,6 +41,29 @@ def popularity_counts(data: Dataset) -> dict[int, int]:
     return dict(Counter(a for p in data.players.values() for a, g in p.games.items() if g.minutes > 0))
 
 
+def personalized_pagerank(view: EgoView, restart: float) -> dict[str, float]:
+    """Power iteration on view.mixed; restarts (and dangling mass) go to the target."""
+    nodes = sorted(view.mixed)
+    ix = {n: i for i, n in enumerate(nodes)}
+    n = len(nodes)
+    w = np.zeros((n, n))
+    for u, v, d in view.mixed.edges(data=True):
+        w[ix[u], ix[v]] = w[ix[v], ix[u]] = d["w"]
+    out = w.sum(axis=1)
+    dangling = out == 0
+    p = np.zeros(n)
+    p[ix[view.target]] = 1.0
+    trans = w / np.where(dangling, 1.0, out)[:, None]  # row-stochastic
+    x = p.copy()
+    for _ in range(200):
+        nx_ = (1 - restart) * (x @ trans + x[dangling].sum() * p) + restart * p
+        done = np.abs(nx_ - x).sum() < 1e-10
+        x = nx_
+        if done:
+            break
+    return dict(zip(nodes, x.tolist()))
+
+
 def _top(scores: dict[int, float], reasons: dict[int, list[FriendReason]], k: int) -> list[Suggestion]:
     ranked = sorted(scores.items(), key=lambda kv: (-kv[1], kv[0]))[:k]
     return [
@@ -70,7 +93,7 @@ def recommend(method: str, data: Dataset, view: EgoView, k: int = 10, params: Pa
 
     me_p = data.players[me]
     if method == "personalized_pagerank":
-        rank = nx.pagerank(view.mixed, alpha=1 - params.restart, personalization={me: 1}, weight="w")
+        rank = personalized_pagerank(view, params.restart)
         weight = lambda a, f: rank.get(f, 0.0)  # noqa: E731
         total = lambda a, fs: rank.get(f"g:{a}", 0.0)  # noqa: E731
     else:

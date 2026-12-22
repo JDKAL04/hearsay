@@ -122,3 +122,19 @@ def test_target_without_played_games(method):
         v = ego_view(d, "T")
         out = recommend(method, d, v, k=5)
     assert out
+
+
+def test_ppr_matches_networkx():
+    pytest.importorskip("scipy")
+    import networkx as nx
+
+    from hearsay.demo import demo_network
+    from hearsay.recommend import personalized_pagerank
+
+    d = demo_network()
+    target = sorted(d.players)[0]
+    v = ego_view(d, target)
+    mine = personalized_pagerank(v, 0.15)
+    ref = nx.pagerank(v.mixed, alpha=0.85, personalization={target: 1}, weight="w", tol=1e-10, max_iter=1000)
+    assert set(mine) == set(ref)
+    assert max(abs(mine[n] - ref[n]) for n in ref) < 1e-6
