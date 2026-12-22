@@ -1,4 +1,5 @@
 import asyncio
+import logging
 
 import httpx
 import pytest
@@ -36,6 +37,7 @@ def test_parse_profile_rejects(text):
 def test_resolve_vanity_and_id():
     def h(req):
         assert req.url.params["vanityurl"] == "gaben"
+        assert req.url.params["key"] == KEY
         return httpx.Response(200, json={"response": {"success": 1, "steamid": "76561197960287930"}})
 
     assert run(h, lambda c: c.resolve("gaben")) == "76561197960287930"
@@ -116,3 +118,71 @@ def test_network_error_hides_key():
     with pytest.raises(SteamError) as e:
         run(h, lambda c: c.friends("9"))
     assert KEY not in str(e.value)
+
+
+def test_network_error_context_clean():
+    def h(req):
+        raise httpx.ConnectError("boom " + str(req.url))
+
+    with pytest.raises(SteamError) as e:
+        run(h, lambda c: c.friends("9"))
+    assert e.value.__cause__ is None and e.value.__context__ is None
+    assert KEY not in str(e.value) and KEY not in repr(e.value)
+
+
+def test_key_not_logged(caplog):
+    caplog.set_level(logging.DEBUG)
+    caplog.set_level(logging.DEBUG, logger="httpx")
+    h = lambda r: httpx.Response(200, json={"friendslist": {"friends": []}})
+    run(h, lambda c: c.friends("9"))
+    assert KEY not in caplog.text
+    assert all(KEY not in r.getMessage() for r in caplog.records)
+
+
+@pytest.mark.parametrize("call", [
+    lambda c: c.resolve("gaben"), lambda c: c.friends("9"),
+    lambda c: c.owned_games("9"), lambda c: c.names(["1"]),
+])
+def test_non_json_raises_steam_error(call):
+    with pytest.raises(SteamError):
+        run(lambda r: httpx.Response(200, text="<html>nope"), call)
+
+
+@pytest.mark.parametrize("call,body", [
+    (lambda c: c.resolve("gaben"), {"response": {"success": 1}}),
+    (lambda c: c.friends("9"), {"friendslist": {"friends": [{}]}}),
+    (lambda c: c.owned_games("9"), {"response": {"games": [{"name": "x"}]}}),
+    (lambda c: c.names(["1"]), {"response": {"players": [{}]}}),
+    (lambda c: c.friends("9"), []),
+])
+def test_missing_fields_raise_steam_error(call, body):
+    with pytest.raises(SteamError):
+        run(lambda r: httpx.Response(200, json=body), call)
+
+
+def test_retry_after_honoured(monkeypatch):
+    delays = []
+
+    async def fake_sleep(d):
+        delays.append(d)
+
+    monkeypatch.setattr("hearsay.steam.asyncio.sleep", fake_sleep)
+    n = []
+
+    def h(req):
+        n.append(1)
+        if len(n) == 1:
+            return httpx.Response(429, headers={"Retry-After": "99"})
+        return httpx.Response(200, json={"friendslist": {"friends": []}})
+
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(h)) as http:
+            return await SteamClient(KEY, http).friends("9")  # default backoff
+
+    assert asyncio.run(go()) == []
+    assert delays == [5]
+
+
+def test_id_regex_ascii_only():
+    with pytest.raises(ValueError):
+        parse_profile("\u0661" * 17)
