@@ -1,0 +1,10 @@
+{
+  "framework": "fastapi",
+  "buildCommand": "cd web && npm ci && npm run build",
+  "functions": {
+    "app.py": {
+      "maxDuration": 120,
+      "excludeFiles": "{tests/**,analysis/**,results/**,docs/**,web/node_modules/**}"
+    }
+  }
+}

@@ -1,0 +1,108 @@
+"""FastAPI app: live lookup, demo, and the built site."""
+import os
+import time
+from contextlib import asynccontextmanager
+from functools import lru_cache
+from pathlib import Path
+
+import httpx
+from fastapi import FastAPI, Request
+from fastapi.responses import FileResponse, JSONResponse
+
+from hearsay import config
+from hearsay.demo import demo_network
+from hearsay.lookup import NoFriendData, PrivateFriendList, live_lookup, result_json
+from hearsay.steam import NotFound, SteamClient, SteamError
+
+app = FastAPI(docs_url=None, redoc_url=None)
+DIST = Path(__file__).parent / "web" / "dist"
+LIMIT, WINDOW = 10, 600
+DEMO_DEFAULT = "76561190051"  # a well-connected demo player with several friend groups
+_hits: dict[str, list[float]] = {}  # shortcut: per-instance memory, so serverless instances don't share it
+
+
+@asynccontextmanager
+async def steam_client(key: str):
+    async with httpx.AsyncClient() as http:
+        yield SteamClient(key, http)
+
+
+def _err(status: int, message: str) -> JSONResponse:
+    return JSONResponse({"error": message}, status_code=status)
+
+
+@app.middleware("http")
+async def no_store(request: Request, call_next):
+    resp = await call_next(request)
+    if request.url.path.startswith("/api"):
+        resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+def _limited(request: Request) -> bool:
+    fwd = request.headers.get("x-forwarded-for", "")
+    ip = fwd.split(",")[0].strip() or (request.client.host if request.client else "?")
+    now = time.monotonic()
+    hits = [t for t in _hits.get(ip, []) if now - t < WINDOW]
+    if len(hits) >= LIMIT:
+        _hits[ip] = hits
+        return True
+    _hits[ip] = [*hits, now]
+    return False
+
+
+@app.get("/api/recommend")
+async def recommend_live(request: Request, profile: str = ""):
+    key = os.environ.get("STEAM_API_KEY")
+    if not key:
+        return _err(503, "The lookup isn't set up on this server.")
+    if _limited(request):
+        return _err(429, "That's a lot of lookups. Try again in a few minutes.")
+    try:
+        async with steam_client(key) as client:
+            data = await live_lookup(client, profile)
+    except ValueError as e:  # parse_profile's sentence only
+        return _err(400, str(e))
+    except NotFound as e:
+        return _err(404, str(e))
+    except PrivateFriendList:
+        return _err(422, "Your friend list is private, so there is no one to learn from. "
+                         "Make it public in Steam's privacy settings, or try the demo.")
+    except NoFriendData:
+        return _err(422, "None of your friends share their game details, so there is nothing to recommend from yet.")
+    except SteamError:
+        return _err(503, "Steam isn't answering right now. Try again in a moment.")
+    return result_json(data, next(iter(data.players)), config.LIVE_METHOD, config.PARAMS)
+
+
+@lru_cache(maxsize=1)
+def _demo():
+    data = demo_network()
+    ok = [i for i, p in data.players.items() if p.public and p.games]
+    return data, ok[:: max(1, len(ok) // 7)][:8]
+
+
+@lru_cache(maxsize=16)
+def _demo_result(player: str) -> dict:
+    return result_json(_demo()[0], player, config.LIVE_METHOD, config.PARAMS)
+
+
+@app.get("/api/demo")
+def demo(player: str | None = None):
+    data, ids = _demo()
+    if player is None:
+        player = DEMO_DEFAULT
+    elif player not in ids:
+        return _err(400, "Pick one of the demo players.")
+    return {**_demo_result(player), "players": [{"id": i, "name": data.players[i].name} for i in ids]}
+
+
+if DIST.is_dir():
+    @app.get("/{path:path}")
+    def site(path: str):
+        if path.startswith("api"):
+            return _err(404, "Not found.")
+        f = (DIST / path).resolve()
+        if path and f.is_file() and f.is_relative_to(DIST.resolve()):
+            return FileResponse(f)
+        return FileResponse(DIST / "index.html")
