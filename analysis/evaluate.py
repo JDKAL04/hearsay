@@ -148,15 +148,10 @@ def tune(data, validation_users, seed=1, popularity=None, workers=1) -> Params:
     return _tuned(configs, _evaluate(data, validation_users, configs, K, seed, popularity, workers))
 
 
-def _coverage(recs: list[list[int]], n: int = 1000, seed: int = 1) -> dict:
-    """Distinct games recommended, with a bootstrap interval over users."""
-    ix = {a: i for i, a in enumerate(sorted({a for r in recs for a in r}))}
-    mat = np.full((len(recs), max((len(r) for r in recs), default=0)), -1)
-    for i, r in enumerate(recs):
-        mat[i, :len(r)] = [ix[a] for a in r]
-    rng = np.random.default_rng(seed)
-    counts = [np.setdiff1d(np.unique(mat[rng.integers(0, len(recs), len(recs))]), [-1]).size for _ in range(n)]
-    return {"value": len(ix), "low": float(np.percentile(counts, 2.5)), "high": float(np.percentile(counts, 97.5))}
+def _coverage(recs: list[list[int]]) -> dict:
+    # no bootstrap here: resampling users with replacement drops about a third of them, so the
+    # resampled distinct count is biased low and its interval would not even contain the observed count
+    return {"value": len({a for r in recs for a in r})}
 
 
 def _summary(r) -> dict:
