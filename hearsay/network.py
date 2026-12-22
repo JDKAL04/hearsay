@@ -24,17 +24,23 @@ class EgoView:
     hide: frozenset[int] = frozenset()
 
 
-def _measures(g: nx.Graph, users: set[str]):
+def _measures(g: nx.Graph, users: set[str], exact: bool = True):
     if not users:
         return {}, {}, {}, {}
     comm = {}
     for i, c in enumerate(nx.community.louvain_communities(g, seed=1)):
         comm.update({n: i for n in c})
-    pick = lambda d: {n: d[n] for n in users}  # noqa: E731
+    if exact:
+        clo = nx.closeness_centrality(g)
+        bet = nx.betweenness_centrality(g, normalized=True)
+    else:  # shortcut: sampled betweenness (k=100 sources), exact is minutes at live scale
+        clo = {n: nx.closeness_centrality(g, u=n) for n in users}
+        bet = nx.betweenness_centrality(g, k=min(100, len(g)), seed=1, normalized=True)
+    deg = nx.degree_centrality(g)
     return (
-        pick(nx.degree_centrality(g)),
-        pick(nx.closeness_centrality(g)),
-        pick(nx.betweenness_centrality(g, normalized=True)),
+        {n: deg[n] for n in users},
+        {n: clo[n] for n in users},
+        {n: bet[n] for n in users},
         {n: comm[n] for n in users},
     )
 
@@ -61,5 +67,5 @@ def ego_view(data: Dataset, target: str, max_friends: int = 100, hide: set[int] 
                 mixed.add_edge(u, f"g:{appid}", w=math.log1p(play.minutes))
 
     s = _measures(social, set(friends))
-    m = _measures(mixed, {target, *friends})
+    m = _measures(mixed, {target, *friends}, exact=False)
     return EgoView(target, friends, social, mixed, *s, *m, hide=hide)

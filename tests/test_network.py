@@ -39,3 +39,30 @@ def test_max_friends_keeps_most_played():
 def test_no_friends():
     v = ego_view(make(), "F")
     assert v.friends == [] and v.community == {} and v.degree == {}
+
+
+def test_zero_minute_game_not_in_mixed():
+    d = make()
+    d.players["A"].games[99] = Play(0, 0)
+    v = ego_view(d, "T")
+    assert "g:99" not in v.mixed
+
+
+def test_mixed_measures_are_fast():
+    import time
+
+    import numpy as np
+
+    rng = np.random.default_rng(0)
+    ids = [f"p{i}" for i in range(101)]
+    players = {
+        i: Player(i, i, set(ids) - {i} if i == "p0" else {"p0"}, {
+            int(a): Play(int(rng.integers(1, 500)), 0) for a in rng.choice(4000, 200, replace=False)
+        }, True)
+        for i in ids
+    }
+    t = time.time()
+    v = ego_view(Dataset(players), "p0")
+    assert time.time() - t < 5
+    users = set(ids)
+    assert set(v.mixed_closeness) == users and set(v.mixed_betweenness) == users
