@@ -1,3 +1,4 @@
+import pytest
 from hearsay.model import Dataset, Play, Player
 from hearsay.network import ego_view
 
@@ -48,6 +49,7 @@ def test_zero_minute_game_not_in_mixed():
     assert "g:99" not in v.mixed
 
 
+@pytest.mark.slow_timing
 def test_mixed_measures_are_fast():
     import time
 

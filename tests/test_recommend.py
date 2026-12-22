@@ -93,6 +93,7 @@ def test_playtime_weighted_literal():
     assert w["C"] == pytest.approx(0.510093, abs=1e-6)
 
 
+@pytest.mark.slow_timing
 def test_speed_100_friends_300_games():
     import random
     import time
