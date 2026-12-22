@@ -7,6 +7,9 @@ import networkx as nx
 from .model import Dataset
 
 
+_MIXED = ("mixed_degree", "mixed_closeness", "mixed_betweenness", "mixed_community")
+
+
 @dataclass
 class EgoView:
     target: str
@@ -17,11 +20,27 @@ class EgoView:
     closeness: dict[str, float]
     betweenness: dict[str, float]
     community: dict[str, int]
-    mixed_degree: dict[str, float]
-    mixed_closeness: dict[str, float]
-    mixed_betweenness: dict[str, float]
-    mixed_community: dict[str, int]
+    mixed_degree: dict[str, float] | None = None
+    mixed_closeness: dict[str, float] | None = None
+    mixed_betweenness: dict[str, float] | None = None
+    mixed_community: dict[str, int] | None = None
     hide: frozenset[int] = frozenset()
+
+    def __post_init__(self):
+        for n in _MIXED:
+            if getattr(self, n) is None:
+                delattr(self, n)  # the mixed measures are slow; __getattr__ computes them on first use
+
+    def __getattr__(self, name):
+        if name not in _MIXED:
+            raise AttributeError(name)
+        for n, m in zip(_MIXED, _measures(self.mixed, {self.target, *self.friends}, exact=False)):
+            setattr(self, n, m)
+        return self.__dict__[name]
+
+
+for _n in _MIXED:
+    delattr(EgoView, _n)  # drop the class-level None defaults so a missing value reaches __getattr__
 
 
 def _measures(g: nx.Graph, users: set[str], exact: bool = True):
@@ -67,5 +86,4 @@ def ego_view(data: Dataset, target: str, max_friends: int = 100, hide: set[int] 
                 mixed.add_edge(u, f"g:{appid}", w=math.log1p(play.minutes))
 
     s = _measures(social, set(friends))
-    m = _measures(mixed, {target, *friends}, exact=False)
-    return EgoView(target, friends, social, mixed, *s, *m, hide=hide)
+    return EgoView(target, friends, social, mixed, *s, hide=hide)

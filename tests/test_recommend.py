@@ -102,6 +102,7 @@ def test_speed_100_friends_300_games():
     games = lambda: {a: Play(rnd.randint(1, 500), rnd.randint(0, 20)) for a in rnd.sample(range(4000), 300)}  # noqa: E731
     d = Dataset({i: Player(i, i, set(ids) - {i} if i == "T" else {"T"}, games(), True) for i in ids})
     v = ego_view(d, "T")
+    v.mixed_degree  # the lazy mixed measures are view-building cost, timed in test_network
     for m in METHODS:
         t = time.time()
         assert recommend(m, d, v, k=10)

@@ -63,6 +63,14 @@ def test_mixed_measures_are_fast():
     }
     t = time.time()
     v = ego_view(Dataset(players), "p0")
+    v.mixed_closeness  # lazy: time the first use too
     assert time.time() - t < 5
     users = set(ids)
     assert set(v.mixed_closeness) == users and set(v.mixed_betweenness) == users
+
+
+def test_mixed_measures_are_lazy():
+    v = ego_view(make(), "T", hide={1})
+    assert "mixed_degree" not in vars(v)
+    assert set(v.mixed_community) == set("TABCDE")
+    assert {"mixed_degree", "mixed_closeness", "mixed_betweenness", "mixed_community"} <= set(vars(v))
