@@ -74,9 +74,11 @@ function Suggestions({ items, colourOf }: { items: Suggestion[]; colourOf: (name
             <span className="rank" aria-hidden="true">{i + 1}</span>
             <div className="suggestion-body">
               <h3>
-                <a href={s.url} target="_blank" rel="noreferrer">
-                  {s.name}<span className="sr-only"> (opens the Steam store)</span>
-                </a>
+                {s.url ? (
+                  <a href={s.url} target="_blank" rel="noreferrer">
+                    {s.name}<span className="sr-only"> (opens the Steam store)</span>
+                  </a>
+                ) : s.name}
               </h3>
               <div className="bar" aria-hidden="true"><span style={{ width: `${pct}%` }} /></div>
               <p className="sr-only">Score {pct} out of 100, relative to the top suggestion.</p>

@@ -30,6 +30,7 @@ def test_recommend_ok(api):
     tc, _ = api
     r = tc.post("/api/recommend", json={"profile": sid(0)})
     assert r.status_code == 200 and r.json()["counts"]["friends_private"] == 7
+    assert r.json()["suggestions"] and all(s["url"].startswith("https://store.steampowered.com/app/") for s in r.json()["suggestions"])
     assert r.headers["cache-control"] == "no-store"
 
 
@@ -70,6 +71,7 @@ def test_demo(api):
     j = r.json()
     assert r.status_code == 200 and 6 <= len(j["players"]) <= 8
     assert j["suggestions"] and all(s["friends"] for s in j["suggestions"])
+    assert all(s["url"] is None for s in j["suggestions"])  # invented games: no link to a real store page
     assert len({n["community"] for n in j["network"]["nodes"]}) >= 3
     assert tc.get("/api/demo", params={"player": j["players"][-1]["id"]}).status_code == 200
     assert appmod.DEMO_DEFAULT in [p["id"] for p in j["players"]] and j["player"] == appmod.DEMO_DEFAULT

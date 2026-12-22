@@ -99,7 +99,10 @@ def _demo():
 
 @lru_cache(maxsize=16)
 def _demo_result(player: str) -> dict:
-    return result_json(_demo()[0], player, config.LIVE_METHOD, config.PARAMS)
+    out = result_json(_demo()[0], player, config.LIVE_METHOD, config.PARAMS)
+    for s in out["suggestions"]:
+        s["url"] = None  # invented games: their appids belong to real store pages
+    return out
 
 
 @app.get("/api/demo")

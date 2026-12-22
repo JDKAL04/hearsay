@@ -1,6 +1,6 @@
 // Shapes from hearsay/lookup.py result_json and app.py.
 export type FriendPlay = { name: string; hours: number; recent_hours: number }
-export type Suggestion = { appid: number; name: string; score: number; url: string; friends: FriendPlay[] }
+export type Suggestion = { appid: number; name: string; score: number; url: string | null; friends: FriendPlay[] }
 export type Node = {
   id: string; name: string; public: boolean
   degree: number; closeness: number; betweenness: number; community: number
