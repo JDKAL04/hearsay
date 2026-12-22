@@ -77,7 +77,7 @@ def ego_view(data: Dataset, target: str, max_friends: int = 100, hide: set[int] 
     mixed.add_nodes_from([target, *friends])
     for f in friends:
         mixed.add_edge(target, f, w=1.0)
-        for o in data.players[f].friends & keep:
+        for o in sorted(data.players[f].friends & keep):  # set order varies per process; Louvain depends on it
             social.add_edge(f, o)
             mixed.add_edge(f, o, w=1.0)
     for u in [target, *friends]:
