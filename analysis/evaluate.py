@@ -10,7 +10,6 @@ import random
 import sys
 import time
 import zlib
-from collections import Counter
 from multiprocessing import Pool
 from pathlib import Path
 
@@ -21,8 +20,9 @@ from hearsay.network import ego_view
 from hearsay.recommend import EXPLAINABLE, METHODS, Params, popularity_counts, recommend
 
 K = 10
-GRID_AB = (0.1, 0.5, 1, 2)
-GRID_RESTART = (0.1, 0.15, 0.3)
+GRID_A = (0.02, 0.1, 0.5, 1, 2)
+GRID_B = (0.1, 0.5, 1, 2, 4, 8)
+GRID_RESTART = (0.1, 0.15, 0.3, 0.5)
 ABLATIONS = {"no_recency": {"recency": False}, "no_overlap": {"overlap": False}, "no_position": {"position": False}}
 
 
@@ -58,10 +58,19 @@ def _metrics(recs: list[int], hidden: set[int], k: int) -> tuple[float, float, f
     return float(any(hits)), sum(hits) / best, dcg / idcg
 
 
+def leave_own_out(popularity: dict[int, int], hidden: set[int]) -> dict[int, int]:
+    """Global play counts without the target's own plays of their hidden games."""
+    pop = dict(popularity)
+    for a in hidden:
+        pop[a] -= 1
+    return pop
+
+
 def _run(data, user, configs, k, seed, popularity):
     """One view per (user, hidden set), reused by every config."""
     hidden = hide_games(data, user, seed)
     view = ego_view(data, user, hide=hidden)
+    popularity = leave_own_out(popularity, hidden)
     out = []
     for method, params in configs:
         if callable(method):
@@ -101,17 +110,9 @@ def _evaluate(data, users, configs, k=K, seed=1, popularity=None, workers=1, lab
             for c in range(len(configs))]
 
 
-def _popularity(data, users, seed):
-    """Play counts with every evaluated user's hidden games taken out."""
-    pop = Counter(popularity_counts(data))
-    for u in users:
-        pop.subtract(hide_games(data, u, seed))
-    return {a: n for a, n in pop.items() if n > 0}
-
-
 def score(method, data, users, params, k=10, seed=1, popularity=None) -> dict:
     if popularity is None:
-        popularity = _popularity(data, users, seed)
+        popularity = popularity_counts(data)
     r = _evaluate(data, users, [(method, params)], k, seed, popularity)[0]
     return {"hit": r["hit"], "recall": r["recall"], "ndcg": r["ndcg"],
             "coverage": len({a for recs in r["recommended"] for a in recs})}
@@ -124,7 +125,7 @@ def bootstrap(values: list[float], n: int = 1000, seed: int = 1) -> tuple[float,
 
 
 def _grid():
-    pw = [("playtime_weighted", Params(a=a, b=b)) for a in GRID_AB for b in GRID_AB]
+    pw = [("playtime_weighted", Params(a=a, b=b)) for a in GRID_A for b in GRID_B]
     ppr = [("personalized_pagerank", Params(restart=r)) for r in GRID_RESTART]
     return pw + ppr
 
@@ -143,7 +144,7 @@ def _tuned(configs, results) -> Params:
 
 def tune(data, validation_users, seed=1, popularity=None, workers=1) -> Params:
     if popularity is None:
-        popularity = _popularity(data, validation_users, seed)
+        popularity = popularity_counts(data)
     configs = _grid()
     return _tuned(configs, _evaluate(data, validation_users, configs, K, seed, popularity, workers))
 
@@ -168,12 +169,13 @@ def evaluate(data: Dataset, min_played=10, min_public_friends=5, seed=1, workers
     val, test = split(users, seed)
     out = {"eligible": len(users), "validation_size": len(val), "test_size": len(test), "k": K,
            "hidden_share": 0.2, "seed": seed, "min_played": min_played, "min_public_friends": min_public_friends,
+           "grid": {"a": GRID_A, "b": GRID_B, "restart": GRID_RESTART},
            "params": None, "methods": None, "ablations": None, "validation_ndcg@10": None, "live_method": None}
     if not val or not test:
         out["note"] = "too few eligible users to tune and test"
         return out
 
-    popularity = _popularity(data, users, seed)
+    popularity = popularity_counts(data)  # each user's own hidden plays come off in _run
     base = [(m, Params()) for m in ("global_popularity", "friend_popularity", "course_formula")]
     configs = _grid() + base
     vres = _evaluate(data, val, configs, K, seed, popularity, workers, "validation")
@@ -208,7 +210,7 @@ def main(argv: list[str] | None = None) -> None:
     out = {"dataset": a.data.name, **evaluate(load(a.data), a.min_played, a.min_public_friends, a.seed, a.workers)}
     out["seconds"] = round(time.time() - t, 1)
     a.out.parent.mkdir(parents=True, exist_ok=True)
-    a.out.write_text(json.dumps(out, indent=2), encoding="utf-8")
+    a.out.write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
     print(f"{a.data.name}: {out['eligible']} eligible, live method {out['live_method']}, {out['seconds']} s",
           file=sys.stderr)
 

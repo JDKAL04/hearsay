@@ -3,11 +3,12 @@ import random
 
 import pytest
 
-from analysis.evaluate import bootstrap, eligible_users, hide_games, main, score, split, tune
+from analysis.evaluate import bootstrap, eligible_users, hide_games, leave_own_out, main, score, split, tune
 from hearsay.demo import demo_network
 from hearsay.model import Dataset, Play, Player, save
 from hearsay.network import ego_view
-from hearsay.recommend import Params
+from hearsay.recommend import Params, popularity_counts
+from hearsay.signals import taste_overlap
 
 
 @pytest.fixture(scope="module")
@@ -94,3 +95,29 @@ def test_cli_on_demo(tmp_path):
     assert m["ndcg@10"]["low"] <= m["ndcg@10"]["mean"] <= m["ndcg@10"]["high"]
     assert set(out["ablations"]) == {"no_recency", "no_overlap", "no_position"}
     assert set(out["params"]) >= {"a", "b", "restart"}
+    assert out["grid"]["b"] == [0.1, 0.5, 1, 2, 4, 8]
+    assert (tmp_path / "out.json").read_text().endswith("}\n")
+
+
+def test_leave_own_out_drops_only_the_targets_play(demo, users):
+    u = users[0]
+    hidden = hide_games(demo, u, seed=1)
+    full = popularity_counts(demo)
+    pop = leave_own_out(full, hidden)
+    assert all(pop[a] == full[a] - 1 for a in hidden)
+    assert all(pop[a] == n for a, n in full.items() if a not in hidden)
+    others = Dataset({i: p for i, p in demo.players.items() if i != u})
+    assert all(pop[a] == popularity_counts(others).get(a, 0) + (a in demo.played(u) - hidden) for a in full)
+
+
+def test_taste_overlap_moves_when_a_game_is_hidden(demo, users):
+    moved = 0
+    for u in users[:10]:
+        hidden = hide_games(demo, u, seed=1)
+        me = demo.players[u]
+        for f in demo.players[u].friends:
+            shared = demo.played(f) & hidden
+            if shared:
+                assert taste_overlap(me, demo.players[f], hidden) != taste_overlap(me, demo.players[f])
+                moved += 1
+    assert moved

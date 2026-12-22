@@ -31,6 +31,7 @@ class EgoView:
             if getattr(self, n) is None:
                 delattr(self, n)  # the mixed measures are slow; __getattr__ computes them on first use
 
+    # note: the dataclass __eq__ and __repr__ read every field, so they trigger the lazy mixed computation
     def __getattr__(self, name):
         if name not in _MIXED:
             raise AttributeError(name)
