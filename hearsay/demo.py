@@ -5,28 +5,28 @@ from .model import Dataset, Play, Player
 
 GENRES = {
     "Dungeon crawlers": [
-        "Ashen Vaults", "Hollow Deep", "Crypt of Ember", "Gloomdelve", "Runebreaker's Descent",
-        "Shatterkeep", "The Sunken Reliquary", "Torchbearer", "Mirewood Depths", "Bonecairn",
-        "Lantern Below", "Warden of Ash", "Obsidian Stair", "Cinderhold", "Fallow Catacombs",
-        "Hexdelver", "Thornmaw", "Nightpick", "Grimhollow", "Vault of Whispers",
+        "Gloamtrench Vaults", "Sootmire Descent", "Wickerbone Crypt", "Ashmoth Delve", "Runeslag Depths",
+        "Cindergrue Keep", "Murkwhistle Halls", "Lanternrot", "Bonequill Barrow", "Gravelmaw Pit",
+        "Tallowdark", "Ossuary of Brindlewick", "Hexmoss Undercroft", "Rustvein Catacomb", "Dimlark Warrens",
+        "Skullfern Stair", "Grottowick", "Nethercandle", "Crumbleshard Tombs", "Vaultmother",
     ],
     "Space sims": [
-        "Drift Sovereign", "Kepler Run", "Nebula Haulers", "Starfreight Co.", "Orbital Dusk",
-        "Void Cartel", "Halcyon Reach", "Ion Wake", "Parsec Pilots", "Solar Tithe",
-        "Redshift Frontier", "Cargo of Stars", "Lagrange Point", "Pulsar Outpost", "Helix Armada",
-        "Cometeer", "Dark Matter Depot", "Zenith Station", "Tether and Thrust", "Far Meridian",
+        "Driftquay Haulers", "Parsecwhale", "Orbitine Freightworks", "Starbrine Cartel", "Ionmarrow Run",
+        "Tetherwisp", "Halcyquark Reach", "Voidtallow Depot", "Comethatch", "Kelvinmoth Station",
+        "Solwrack Tithe", "Nebulith Pilots", "Gravquill Armada", "Ventrisk Outpost", "Quasarnook",
+        "Plinthstar Frontier", "Thrustbramble", "Lumenkeel Meridian", "Darkspindle Freight", "Zenovask Dock",
     ],
     "Farming and cozy": [
-        "Pebble Creek Farm", "Mossy Hollow", "Little Lantern Inn", "Tea and Tidepools", "Honeybee Acres",
-        "Quilted Valley", "Pumpkin Patch Days", "Cobble Lane Bakery", "Fern and Fable", "Sunday Orchard",
-        "Whistlebrook", "Bramble Market", "Cottage Seasons", "Duckpond Diaries", "Marigold Mill",
-        "Stitch and Sprout", "Willowbend", "Lavender Ledger", "Hearthside Hamlet", "Dewdrop Dairy",
+        "Puddleworth Farm", "Mossbiscuit Hollow", "Teacozy Tidepools", "Honeyquill Acres", "Turnipwhistle",
+        "Quiltmeadow Valley", "Pumpkinmoot", "Cobblecrumb Bakery", "Fernpudding", "Orchardnook Sundays",
+        "Brambledew Market", "Sproutkettle", "Duckwaddle Diaries", "Marigoldmere Mill", "Stitchsprout Lane",
+        "Willowfuzz", "Lavenderloaf Ledger", "Hearthmuffin Hamlet", "Dewbonnet Dairy", "Snailbarrow Cottage",
     ],
     "Competitive shooters": [
-        "Overpass Zero", "Breach Protocol 9", "Crossfire Arena", "Vector Strike", "Apex Siege",
-        "Rapid Fire Rush", "Hardpoint Hero", "Kill Corridor", "Ricochet Rift", "Strikepoint",
-        "Bunker Clash", "Tactical Drop", "Neon Trigger", "Scope and Smoke", "Last Stand Squad",
-        "Frag Foundry", "Longshot League", "Zero Hour Raid", "Flashpoint", "Ironsight",
+        "Fragwhistle", "Breachmallow 9", "Crossgrit Arena", "Vectorrook", "Siegeplume",
+        "Rapidmoss Rush", "Hardpointle", "Corridorgrim", "Ricochetwink", "Strikebramble",
+        "Bunkerquill Clash", "Dropwhisk Tactics", "Neonsprocket", "Scopesmudge", "Laststand Gnarl",
+        "Fragfoundling", "Longshotter League", "Raidkettle Zero", "Flashmorrow", "Sightgrinder",
     ],
 }
 

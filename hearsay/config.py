@@ -3,7 +3,9 @@ from .recommend import Params
 
 # Chosen from results/byu.json (BYU validation split): personalized_pagerank had the best
 # validation NDCG@10 (0.464 vs 0.452 playtime_weighted, 0.447 course_formula). The own
-# network had 0 eligible users, so it did not vote. a=0.02 sits on the lower edge of the grid.
+# network had 0 eligible users, so it did not vote. Only `restart` affects the live PageRank
+# method; a and b come from the playtime_weighted tuning, so a=0.02 sitting on the lower edge
+# of its grid matters only for that method.
 LIVE_METHOD: str = "personalized_pagerank"
 PARAMS = Params(a=0.02, b=4.0, restart=0.3)
 
