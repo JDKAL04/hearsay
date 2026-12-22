@@ -5,7 +5,6 @@ import pytest
 from hearsay.model import Dataset, Play, Player
 from hearsay.network import ego_view
 from hearsay.recommend import EXPLAINABLE, METHODS, Params, popularity_counts, recommend
-from hearsay.signals import position, recency, relative_playtime, taste_overlap
 
 
 def world():
@@ -72,35 +71,48 @@ def test_overlap_boosts_similar_friend():
     assert off[9] == pytest.approx(off[8])
 
 
-def test_course_formula_hand_computed():
+def test_course_formula_literal():
+    # Literals computed independently with networkx on a hand-built mixed graph (see report):
+    # game 10 = sum over A,B,C of closeness + 0.7*degree + betweenness (no friend shares T's community)
     d = world()
-    v = ego_view(d, "T")
-    s = next(x for x in recommend("course_formula", d, v, k=20) if x.appid == 10)
-    # game 10 is played by A, B, C
-    want = 0.0
-    for f in "ABC":
-        want += (
-            v.mixed_closeness[f] + 0.7 * v.mixed_degree[f] + v.mixed_betweenness[f]
-            + (1 if v.mixed_community[f] == v.mixed_community["T"] else 0)
-        )
-    assert s.score == pytest.approx(want, abs=1e-6)
-    assert {r.friend for r in s.friends} == set("ABC")
-    assert sum(r.weight for r in s.friends) == pytest.approx(want, abs=1e-6)
+    out = {x.appid: x for x in recommend("course_formula", d, ego_view(d, "T"), k=20)}
+    assert out[10].score == pytest.approx(3.780330, abs=1e-6)
+    assert out[11].score == pytest.approx(1.638384, abs=1e-6)  # A alone
+    assert {r.friend for r in out[10].friends} == set("ABC")
+    assert sum(r.weight for r in out[10].friends) == pytest.approx(3.780330, abs=1e-6)
 
 
-def test_playtime_weighted_formula():
+def test_playtime_weighted_literal():
+    # Independent route: per-friend terms from plain math/networkx on the friends-only graph.
     d = world()
+    out = {x.appid: x for x in recommend("playtime_weighted", d, ego_view(d, "T"), k=20)}
+    assert out[10].score == pytest.approx(2.826445, abs=1e-6)
+    w = {r.friend: r.weight for r in out[10].friends}
+    assert w["A"] == pytest.approx(1.945357, abs=1e-6)
+    assert w["B"] == pytest.approx(0.370995, abs=1e-6)
+    assert w["C"] == pytest.approx(0.510093, abs=1e-6)
+
+
+def test_speed_100_friends_300_games():
+    import random
+    import time
+
+    rnd = random.Random(0)
+    ids = ["T"] + [f"p{i}" for i in range(100)]
+    games = lambda: {a: Play(rnd.randint(1, 500), rnd.randint(0, 20)) for a in rnd.sample(range(4000), 300)}  # noqa: E731
+    d = Dataset({i: Player(i, i, set(ids) - {i} if i == "T" else {"T"}, games(), True) for i in ids})
     v = ego_view(d, "T")
-    p = Params()
-    s = next(x for x in recommend("playtime_weighted", d, v, k=20, params=p) if x.appid == 10)
-    want = 0.0
-    for f in "ABC":
-        fp = d.players[f]
-        want += (
-            relative_playtime(fp, 10) * recency(fp.games[10])
-            * (p.a + taste_overlap(d.players["T"], fp, v.hide)) * (p.b + position(v, f))
-        )
-    assert s.score == pytest.approx(want, abs=1e-6)
+    for m in METHODS:
+        t = time.time()
+        assert recommend(m, d, v, k=10)
+        assert time.time() - t < 3, m
+
+
+def test_k_zero_and_frozen_params():
+    d = world()
+    assert recommend("friend_popularity", d, ego_view(d, "T"), k=-1) == []
+    with pytest.raises(Exception):
+        Params().a = 1
 
 
 @pytest.mark.parametrize("method", EXPLAINABLE)
