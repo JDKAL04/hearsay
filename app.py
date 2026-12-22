@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 from hearsay import config
 from hearsay.demo import demo_network
 from hearsay.lookup import NoFriendData, PrivateFriendList, live_lookup, result_json
-from hearsay.steam import _MSG, NotFound, SteamClient, SteamError
+from hearsay.steam import _MSG, NotFound, SteamClient, SteamError, parse_profile
 
 app = FastAPI(docs_url=None, redoc_url=None)
 DIST = Path(__file__).parent / "web" / "dist"
@@ -54,11 +54,13 @@ def _limited(request: Request) -> bool:
     fwd = request.headers.get("x-forwarded-for", "")
     ip = fwd.split(",")[0].strip() or (request.client.host if request.client else "?")
     now = time.monotonic()
-    hits = [t for t in _hits.get(ip, []) if now - t < WINDOW]
-    if len(hits) >= LIMIT:
-        _hits[ip] = hits
+    for k in list(_hits):  # drop expired entries so the dict can't grow without bound
+        _hits[k] = [t for t in _hits[k] if now - t < WINDOW]
+        if not _hits[k]:
+            del _hits[k]
+    if len(_hits.get(ip, [])) >= LIMIT:
         return True
-    _hits[ip] = [*hits, now]
+    _hits.setdefault(ip, []).append(now)
     return False
 
 
@@ -70,10 +72,12 @@ async def recommend_live(request: Request, body: Lookup):
     if _limited(request):
         return _err(429, "That's a lot of lookups. Try again in a few minutes.")
     try:
-        async with steam_client(key) as client:
-            data = await live_lookup(client, body.profile)
+        parse_profile(body.profile)
     except ValueError as e:  # parse_profile's sentence only
         return _err(400, str(e))
+    try:
+        async with steam_client(key) as client:
+            data = await live_lookup(client, body.profile)
     except NotFound as e:
         return _err(404, str(e))
     except PrivateFriendList:
@@ -108,12 +112,14 @@ def demo(player: str | None = None):
     return {**_demo_result(player), "players": [{"id": i, "name": data.players[i].name} for i in ids]}
 
 
-if DIST.is_dir():
-    @app.get("/{path:path}")
-    def site(path: str):
-        if path.startswith("api"):
-            return _err(404, "Not found.")
-        f = (DIST / path).resolve()
-        if path and f.is_file() and f.is_relative_to(DIST.resolve()):
-            return FileResponse(f)
-        return FileResponse(DIST / "index.html")
+@app.get("/{path:path}")
+def site(path: str):
+    if path == "api" or path.startswith("api/"):
+        return _err(404, "Not found.")
+    index = DIST / "index.html"
+    if not index.is_file():
+        return _err(404, "Not found.")
+    f = (DIST / path).resolve()
+    if path and f.is_file() and f.is_relative_to(DIST.resolve()):
+        return FileResponse(f)
+    return FileResponse(index)

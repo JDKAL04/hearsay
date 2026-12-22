@@ -1,4 +1,5 @@
 import logging
+import time
 from contextlib import asynccontextmanager
 
 import pytest
@@ -91,6 +92,70 @@ def test_body_validation_and_no_profile_in_url(api):
     for body in ({}, {"profile": ""}, {"profile": "x" * 301}, {"profile": 5}):
         r = tc.post("/api/recommend", json=body)
         assert r.status_code == 400 and r.json()["error"].startswith("Paste a Steam profile link")
-    assert tc.get("/api/recommend", params={"profile": sid(0)}).status_code == 405
+    assert tc.get("/api/recommend", params={"profile": sid(0)}).status_code == 404
     r = tc.post("/api/recommend", json={"profile": sid(0)})
     assert r.request.url.query == b"" and sid(0) not in str(r.request.url)
+
+
+def test_privacy_on_success(api, caplog):
+    tc, _ = api
+    caplog.set_level(logging.DEBUG)
+    text = f"https://steamcommunity.com/profiles/{sid(0)}"
+    r = tc.post("/api/recommend", json={"profile": text})
+    assert r.status_code == 200
+    blob = caplog.text + r.text + str(r.headers)
+    assert KEY not in blob and text not in blob and sid(0) not in blob
+
+
+def test_all_friend_calls_failed_is_503(api):
+    tc, fake = api
+    c, ids = world(3, 0)
+    for f in ids:
+        c.games[f] = appmod.SteamError("down")
+    fake["c"] = c
+    r = tc.post("/api/recommend", json={"profile": sid(0)})
+    assert r.status_code == 503 and "Steam" in r.json()["error"]
+
+
+def test_slow_visitor_is_503(api, monkeypatch):
+    tc, fake = api
+    monkeypatch.setattr(appmod.config, "VISITOR_BUDGET", 0.05)
+    fake["c"], _ = world()
+    fake["c"].delays[sid(0)] = 0.5
+    t = time.monotonic()
+    r = tc.post("/api/recommend", json={"profile": sid(0)})
+    assert r.status_code == 503 and time.monotonic() - t < 0.4
+
+
+def test_slow_friends_skipped_not_fatal(api, monkeypatch):
+    tc, fake = api
+    monkeypatch.setattr(appmod.config, "FRIEND_BUDGET", 0.1)
+    c, ids = world(5, 0)
+    c.delays.update({ids[3]: 2, ids[4]: 2})
+    fake["c"] = c
+    t = time.monotonic()
+    r = tc.post("/api/recommend", json={"profile": sid(0)})
+    assert r.status_code == 200 and time.monotonic() - t < 1.5
+    n = r.json()["counts"]
+    assert (n["friends_used"], n["friends_private"]) == (3, 2)
+
+
+def test_rate_limiter_drops_expired_keys(api):
+    tc, _ = api
+    appmod._hits["8.8.8.8"] = [time.monotonic() - appmod.WINDOW - 1]
+    tc.post("/api/recommend", json={"profile": sid(0)})
+    assert "8.8.8.8" not in appmod._hits
+
+
+def test_static_fallback(api, tmp_path, monkeypatch):
+    tc, _ = api
+    monkeypatch.setattr(appmod, "DIST", tmp_path)
+    assert tc.get("/").status_code == 404  # no index.html yet
+    (tmp_path / "index.html").write_text("<p>hi</p>")
+    (tmp_path / "api.js").write_text("x")
+    assert tc.get("/some/page").text == "<p>hi</p>"
+    assert tc.get("/api.js").text == "x"
+    for p in ("/api/nope", "/api", "/api/recommend"):
+        r = tc.get(p)
+        assert r.status_code == 404 and r.json() == {"error": "Not found."}
+    assert tc.get("/../app.py").text == "<p>hi</p>"

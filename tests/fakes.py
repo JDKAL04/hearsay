@@ -1,3 +1,5 @@
+import asyncio
+
 from hearsay.model import Play
 from hearsay.steam import NotFound, SteamError, parse_profile
 
@@ -9,15 +11,16 @@ def sid(n: int) -> str:
 class FakeClient:
     """friends_of: id -> list | None; games: id -> {appid: minutes} | None | Exception."""
 
-    def __init__(self, friends_of, games, vanity=None):
+    def __init__(self, friends_of, games, vanity=None, delays=None):
         self.friends_of, self.games, self.vanity = friends_of, games, vanity or {}
+        self.delays = delays or {}  # id -> seconds slept in owned_games
 
     async def resolve(self, profile):
-        parse_profile(profile)
-        if profile in self.vanity:
-            return self.vanity[profile]
-        if profile.isdigit():
-            return profile
+        kind, val = parse_profile(profile)
+        if kind == "id":
+            return val
+        if val in self.vanity:
+            return self.vanity[val]
         raise NotFound("No Steam profile matches that name.")
 
     async def friends(self, i):
@@ -27,6 +30,7 @@ class FakeClient:
         return v
 
     async def owned_games(self, i):
+        await asyncio.sleep(self.delays.get(i, 0))
         v = self.games.get(i)
         if isinstance(v, Exception):
             raise v

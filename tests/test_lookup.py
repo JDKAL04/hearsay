@@ -57,3 +57,16 @@ def test_private_visitor_library_still_recommends():
     c.games[sid(0)] = None
     out = result_json(run(c), sid(0), LIVE_METHOD, PARAMS)
     assert out["counts"]["target_library"] == "private" and out["suggestions"]
+
+
+def test_150_friends_counts():
+    c, ids = world(150, 0)
+    out = result_json(run(c), sid(0), LIVE_METHOD, PARAMS)
+    n = out["counts"]
+    assert n["friends_total"] == 150 and n["friends_not_fetched"] == 50
+    assert n["friends_total"] == n["friends_used"] + n["friends_private"] + n["friends_not_fetched"]
+
+
+def test_visitor_with_no_friends():
+    with pytest.raises(NoFriendData):
+        run(FakeClient({sid(0): []}, {sid(0): {1: 5}}))
