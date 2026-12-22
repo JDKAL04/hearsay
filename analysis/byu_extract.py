@@ -2,7 +2,7 @@
 
 Dataset: O'Neill et al., "Condensing Steam", IMC 2016 (MariaDB 5.5 mysqldump, gzipped).
 Streams the gzip several times and never loads it whole:
-  1. Games_2: reservoir-sample `--seeds` users with >= 10 played games (playtime_forever > 0)
+  1. Games_2: sample `--seeds` users with >= 10 played games (playtime_forever > 0)
   2. Friends: friends of the seeds
   3. Friends: edges among seeds and their friends
   4. Games_2: plays of everyone kept
@@ -14,6 +14,8 @@ Columns as dumped (CREATE TABLE statements read from the real file):
   Games_2(steamid, appid, playtime_2weeks, playtime_forever, dateretrieved)
 Column positions are always taken from the dump's own CREATE TABLE, not from this list.
 Tables are not dumped alphabetically, so each pass scans for its table and stops at its end.
+Uncompressed size 172 GB; Friends is 37.7 GB (bytes 8.5M-37.7G), Games_2 39.9 GB (59.4G-99.3G).
+Games_2 rows are not grouped by steamid (see sample_seeds).
 
 Usage: python -m analysis.byu_extract steam.sql.gz data/byu_sample.json --seeds 3000 --seed 1
 """
@@ -106,43 +108,43 @@ def _progress(it: Iterable, label: str, every: int = 10_000_000) -> Iterator:
     log.info("%s: done, %d rows", label, n)
 
 
-def sample_seeds(lines: Iterable[str], k: int, seed: int, min_played: int = 10) -> set[int]:
-    """Reservoir-sample k users with >= min_played played games.
+def _in_subset(steamid: int, seed: int, keep_one_in: int) -> bool:
+    """Fixed pseudo-random 1-in-n subset of users, independent of their games."""
+    h = ((steamid * 0x9E3779B97F4A7C15 + seed) & 0xFFFFFFFFFFFFFFFF) >> 32
+    return h % keep_one_in == 0
 
-    shortcut: counts per contiguous run of steamid, so it relies on Games_2 rows being
-    grouped by steamid (verified on the real dump: `out_of_order` is logged, 0 means sorted).
+
+def sample_seeds(
+    lines: Iterable[str], k: int, seed: int, min_played: int = 10, keep_one_in: int = 100
+) -> set[int]:
+    """Uniformly sample k users with >= min_played played games.
+
+    Games_2 rows are NOT grouped by steamid in the real dump (a 54.6M-row slice held 1.8M
+    users in 11.6M runs), so counts need a dict; one over every user would not fit in memory.
+    Instead only a hashed 1-in-`keep_one_in` subset of users is counted (exactly), and k
+    seeds are drawn at random from the qualifying ones. The subset ignores games, so the
+    draw is uniform over all qualifying users.
     """
-    rng = random.Random(seed)
-    res: list[int] = []
-    seen = out_of_order = 0
-    cur, count = None, 0
-
-    def close():
-        nonlocal seen
-        if cur is not None and count >= min_played:
-            seen += 1
-            if len(res) < k:
-                res.append(cur)
-            else:
-                j = rng.randrange(seen)
-                if j < k:
-                    res[j] = cur
-
+    counts: dict[int, int] = {}
     for r in _progress(rows(lines, "Games_2"), "pass 1 Games_2"):
-        if r.steamid != cur:
-            close()
-            if cur is not None and r.steamid < cur:
-                out_of_order += 1
-            cur, count = r.steamid, 0
-        if (r.playtime_forever or 0) > 0:
-            count += 1
-    close()
-    log.info("pass 1: %d qualifying users, %d sampled, out_of_order=%d", seen, len(res), out_of_order)
-    return set(res)
+        if (r.playtime_forever or 0) > 0 and _in_subset(r.steamid, seed, keep_one_in):
+            counts[r.steamid] = counts.get(r.steamid, 0) + 1
+    qualifying = sorted(i for i, c in counts.items() if c >= min_played)
+    chosen = random.Random(seed).sample(qualifying, min(k, len(qualifying)))
+    log.info(
+        "pass 1: %d users counted (1 in %d), %d qualifying, %d sampled",
+        len(counts), keep_one_in, len(qualifying), len(chosen),
+    )
+    if len(chosen) < k:
+        log.warning("only %d qualifying users in the subset, wanted %d", len(chosen), k)
+    return set(chosen)
 
 
-def build(open_lines: Callable[[], Iterable[str]], seeds: int, seed: int, min_played: int = 10) -> Dataset:
-    chosen = sample_seeds(open_lines(), seeds, seed, min_played)
+def build(
+    open_lines: Callable[[], Iterable[str]], seeds: int, seed: int, min_played: int = 10,
+    keep_one_in: int = 100,
+) -> Dataset:
+    chosen = sample_seeds(open_lines(), seeds, seed, min_played, keep_one_in)
 
     keep = set(chosen)
     for r in _progress(rows(open_lines(), "Friends"), "pass 2 Friends"):
@@ -164,6 +166,8 @@ def build(open_lines: Callable[[], Iterable[str]], seeds: int, seed: int, min_pl
         if r.steamid in keep:
             games.setdefault(r.steamid, {})[r.appid] = Play(r.playtime_forever or 0, r.playtime_2weeks or 0)
 
+    short = sum(sum(p.minutes > 0 for p in games.get(i, {}).values()) < min_played for i in chosen)
+    log.info("pass 4: %d players with games; seeds below %d played games: %d (expect 0)", len(games), min_played, short)
     players = {
         str(i): Player(str(i), None, friends[i], games.get(i, {}), i in games) for i in keep
     }
