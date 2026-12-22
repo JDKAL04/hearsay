@@ -265,8 +265,8 @@ export default function How() {
         <h2 id="how-ablations-h">What each signal adds</h2>
         <p>
           Playtime‑weighted friends was rerun with one signal switched off at a time. Without recent play
-          it does slightly better on this data ({dec(byu.ablations.no_recency['ndcg@10'].mean)} against{' '}
-          {dec(M.playtime_weighted['ndcg@10'].mean)}). Without taste overlap it does slightly worse, just outside the interval
+          the scores are slightly higher, but within the interval ({dec(byu.ablations.no_recency['ndcg@10'].mean)} against{' '}
+          {dec(M.playtime_weighted['ndcg@10'].mean)}). Without taste overlap they are slightly lower, and that holds for recall and NDCG (the hit-rate intervals overlap)
           ({dec(byu.ablations.no_overlap['ndcg@10'].mean)}). Without network position it scores the same
           at b = {byu.params.b}, where b is large next to the position term (which runs from 0 to 1);
           that says nothing about position at smaller b.

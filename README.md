@@ -100,7 +100,7 @@ Playtime-weighted friends rerun with one signal switched off at a time, on the t
 | Without taste overlap | 0.918 (0.913–0.924) | 0.402 (0.398–0.407) | 0.434 (0.429–0.439) | 1,032 |
 | Without network position | 0.922 (0.916–0.927) | 0.412 (0.408–0.417) | 0.444 (0.439–0.449) | 1,092 |
 
-Without recent play it does slightly better on this data. Without taste overlap it does slightly worse, just outside the interval. Without network position it scores the same at b = 4, where b is large next to the position term (which runs from 0 to 1); that says nothing about position at smaller b.
+Without recent play the scores are slightly higher, but within the interval. Without taste overlap they are slightly lower, and that holds for recall and NDCG (the hit-rate intervals overlap). Without network position it scores the same at b = 4, where b is large next to the position term (which runs from 0 to 1); that says nothing about position at smaller b.
 
 My own network is not scored: not one of its players meets the bar of 10 played games and 5 friends with public details, so there is nothing to tune or test. It is reported only as a size.
 
@@ -117,7 +117,7 @@ My own network is not scored: not one of its players meets the bar of 10 played 
 - The site never asks for an API key. The server reads `STEAM_API_KEY` from its environment and keeps it out of logs and error messages.
 - A lookup is sent by POST, so the profile stays out of URLs. Nothing from a lookup is stored or logged.
 - The raw datasets live in `data/`, which is git-ignored. Only aggregate results are committed.
-- [`tools/privacy_scan.py`](tools/privacy_scan.py) loads both datasets and searches every tracked file and the built site for any of their Steam IDs or names, and for the API key. It reports clean.
+- [`tools/privacy_scan.py`](tools/privacy_scan.py) loads both datasets and searches every tracked file and the built site for any of their Steam IDs, and for the API key. The datasets store IDs only, no names. It reports clean, and fails if the built site is missing.
 
 ## Screenshots
 
