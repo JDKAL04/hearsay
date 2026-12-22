@@ -8,6 +8,29 @@
   "seed": 1,
   "min_played": 10,
   "min_public_friends": 5,
+  "grid": {
+    "a": [
+      0.02,
+      0.1,
+      0.5,
+      1,
+      2
+    ],
+    "b": [
+      0.1,
+      0.5,
+      1,
+      2,
+      4,
+      8
+    ],
+    "restart": [
+      0.1,
+      0.15,
+      0.3,
+      0.5
+    ]
+  },
   "params": null,
   "methods": null,
   "ablations": null,
