@@ -8,6 +8,4 @@ web/dist/
 .venv/
 .superpowers/
 .pytest_cache/
-.impeccable/hook.cache.json
-.impeccable/mocks/
-.impeccable/questions/
+.impeccable/
