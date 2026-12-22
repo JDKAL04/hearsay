@@ -12,21 +12,19 @@ const PAGES = {
 type Page = keyof typeof PAGES | 'home'
 const HOME_TITLE = 'Hearsay: Steam games your friends play'
 
-// The landing page is the empty hash. Write-up sections are #how-…; any other hash (the skip link)
-// keeps the current page, and on first load falls back to the landing page.
-const route = (prev: Page): Page => {
+// The landing page is the empty hash (and any unknown one); write-up sections are #how-….
+const route = (): Page => {
   const h = location.hash.slice(1)
-  if (h === '') return 'home'
-  if (h in PAGES) return h as Page
-  return h.startsWith('how-') ? 'how' : prev
+  if (Object.hasOwn(PAGES, h)) return h as Page
+  return h.startsWith('how-') ? 'how' : 'home'
 }
 const PAGE_VIEWS = { home: Landing, try: Try, demo: Demo, how: How }
 
 export default function App() {
-  const [page, setPage] = useState<Page>(() => route('home'))
+  const [page, setPage] = useState<Page>(route)
 
   useEffect(() => {
-    const onHash = () => setPage(route)
+    const onHash = () => setPage(route())
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
@@ -43,7 +41,8 @@ export default function App() {
 
   return (
     <>
-      <a className="skip" href="#main">Skip to content</a>
+      {/* focus main without touching the hash, so Back never lands on #main */}
+      <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus() }}>Skip to content</a>
       <header className="band">
         <div className="wrap band-row">
           <a className="brand" href="#">Hearsay</a>

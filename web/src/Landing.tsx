@@ -59,7 +59,9 @@ export default function Landing() {
           For each player in a 2016 sample of Steam, about a fifth of the games they had played were hidden,
           and the method had to find them from friends alone. Simply counting how many friends play a
           game does nearly as well on that measure ({pct(friends['hit@10'].mean)}); the live method's
-          lead is in the ordering of the list (NDCG@10 {dec(live['ndcg@10'].mean)} against {dec(friends['ndcg@10'].mean)}).{' '}
+          lead shows in how many hidden games it finds and how high it ranks them (recall@10{' '}
+          {dec(live['recall@10'].mean)} against {dec(friends['recall@10'].mean)}, NDCG@10 {dec(live['ndcg@10'].mean)}{' '}
+          against {dec(friends['ndcg@10'].mean)}).{' '}
           <a href="#how">How it was tested, and its limits</a>
         </p>
       </section>

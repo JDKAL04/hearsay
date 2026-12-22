@@ -30,7 +30,7 @@ function DotPlot({ rows, metric, caption }: { rows: Row[]; metric: Metric; capti
   const highs = rows.map((r) => r.scores[metric].high)
   const pad = (Math.max(...highs) - Math.min(...lows)) * 0.08
   const { values: t, digits } = ticks(Math.min(...lows) - pad, Math.max(...highs) + pad)
-  const [lo, hi] = [Math.min(t[0], Math.min(...lows) - pad), Math.max(t[t.length - 1], Math.max(...highs) + pad)]
+  const [lo, hi] = [Math.min(...t, Math.min(...lows) - pad), Math.max(...t, Math.max(...highs) + pad)] // also fine when t is empty
   const x = (v: number) => `${((v - lo) / (hi - lo)) * 100}%`
   return (
     <figure className="dotplot">
@@ -161,7 +161,8 @@ export default function How() {
         <h2 id="how-network-h">Network measures</h2>
         <p>
           Every method sees the same view a visitor's lookup gives: the person, their friends, the
-          friendships among those friends, and the friends' libraries. On that view:
+          friendships among those friends, the friends' libraries, and the person's own library minus
+          any hidden games (used for taste overlap and in PageRank's graph). On that view:
         </p>
         <dl className="measures">
           <div><dt>Degree</dt><dd>How many of the others in the view a friend is directly connected to.</dd></div>
@@ -265,7 +266,7 @@ export default function How() {
         <p>
           Playtime‑weighted friends was rerun with one signal switched off at a time. Without recent play
           it does slightly better on this data ({dec(byu.ablations.no_recency['ndcg@10'].mean)} against{' '}
-          {dec(M.playtime_weighted['ndcg@10'].mean)}). Without taste overlap it does worse
+          {dec(M.playtime_weighted['ndcg@10'].mean)}). Without taste overlap it does slightly worse, just outside the interval
           ({dec(byu.ablations.no_overlap['ndcg@10'].mean)}). Without network position it scores the same
           at b = {byu.params.b}, where b is large next to the position term (which runs from 0 to 1);
           that says nothing about position at smaller b.
