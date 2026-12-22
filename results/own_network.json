@@ -1,0 +1,18 @@
+{
+  "dataset": "own_network.json",
+  "eligible": 0,
+  "validation_size": 0,
+  "test_size": 0,
+  "k": 10,
+  "hidden_share": 0.2,
+  "seed": 1,
+  "min_played": 10,
+  "min_public_friends": 5,
+  "params": null,
+  "methods": null,
+  "ablations": null,
+  "validation_ndcg@10": null,
+  "live_method": null,
+  "note": "too few eligible users to tune and test",
+  "seconds": 0.0
+}
