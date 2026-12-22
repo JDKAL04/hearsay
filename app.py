@@ -7,12 +7,14 @@ from pathlib import Path
 
 import httpx
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
+from pydantic import BaseModel, Field
 
 from hearsay import config
 from hearsay.demo import demo_network
 from hearsay.lookup import NoFriendData, PrivateFriendList, live_lookup, result_json
-from hearsay.steam import NotFound, SteamClient, SteamError
+from hearsay.steam import _MSG, NotFound, SteamClient, SteamError
 
 app = FastAPI(docs_url=None, redoc_url=None)
 DIST = Path(__file__).parent / "web" / "dist"
@@ -29,6 +31,15 @@ async def steam_client(key: str):
 
 def _err(status: int, message: str) -> JSONResponse:
     return JSONResponse({"error": message}, status_code=status)
+
+
+class Lookup(BaseModel):
+    profile: str = Field(max_length=300)
+
+
+@app.exception_handler(RequestValidationError)
+async def bad_body(request: Request, exc: RequestValidationError):
+    return _err(400, _MSG)  # nothing from the input is echoed
 
 
 @app.middleware("http")
@@ -51,8 +62,8 @@ def _limited(request: Request) -> bool:
     return False
 
 
-@app.get("/api/recommend")
-async def recommend_live(request: Request, profile: str = ""):
+@app.post("/api/recommend")  # POST so the profile stays out of URLs and request logs
+async def recommend_live(request: Request, body: Lookup):
     key = os.environ.get("STEAM_API_KEY")
     if not key:
         return _err(503, "The lookup isn't set up on this server.")
@@ -60,7 +71,7 @@ async def recommend_live(request: Request, profile: str = ""):
         return _err(429, "That's a lot of lookups. Try again in a few minutes.")
     try:
         async with steam_client(key) as client:
-            data = await live_lookup(client, profile)
+            data = await live_lookup(client, body.profile)
     except ValueError as e:  # parse_profile's sentence only
         return _err(400, str(e))
     except NotFound as e:
