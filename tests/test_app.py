@@ -153,7 +153,8 @@ def test_static_fallback(api, tmp_path, monkeypatch):
     assert tc.get("/").status_code == 404  # no index.html yet
     (tmp_path / "index.html").write_text("<p>hi</p>")
     (tmp_path / "api.js").write_text("x")
-    assert tc.get("/some/page").text == "<p>hi</p>"
+    page = tc.get("/some/page")
+    assert page.text == "<p>hi</p>" and page.headers["cache-control"] == "no-cache"
     assert tc.get("/api.js").text == "x"
     for p in ("/api/nope", "/api", "/api/recommend"):
         r = tc.get(p)

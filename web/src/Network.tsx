@@ -80,6 +80,15 @@ export default function Network({ network, colours }: { network: Result['network
   const [measure, setMeasure] = useState<Measure>('degree')
   const pos = useMemo(() => layout(nodes, edges), [nodes, edges])
   const at = useMemo(() => new Map(nodes.map((d, i) => [d.id, pos[i]])), [nodes, pos])
+  const neighbours = useMemo(() => {
+    const name = new Map(nodes.map((d) => [d.id, d.name]))
+    const nb = new Map<string, string[]>(nodes.map((d) => [d.id, []]))
+    for (const [a, b] of edges) {
+      if (name.has(a) && name.has(b)) { nb.get(a)!.push(name.get(b)!); nb.get(b)!.push(name.get(a)!) }
+    }
+    for (const list of nb.values()) list.sort((x, y) => x.localeCompare(y))
+    return nb
+  }, [nodes, edges])
 
   if (!nodes.length) return <p className="empty">No friends to draw.</p>
 
@@ -164,6 +173,7 @@ export default function Network({ network, colours }: { network: Result['network
               <th scope="col">Friend</th>
               <th scope="col">Group</th>
               <th scope="col" className="num">Knows</th>
+              <th scope="col">Who they know</th>
               <th scope="col" className="num">Closeness</th>
               <th scope="col" className="num">Betweenness</th>
             </tr>
@@ -176,6 +186,7 @@ export default function Network({ network, colours }: { network: Result['network
                   <th scope="row">{d.name}{d.public ? '' : ' (games private)'}</th>
                   <td><span className={`swatch ${colourClass(col)}`} aria-hidden="true" />{col === null || col === undefined ? 'Smaller group' : `Group ${col + 1}`}</td>
                   <td className="num">{knows(d)}</td>
+                  <td className="who"><KnownList names={neighbours.get(d.id) ?? []} /></td>
                   <td className="num">{d.closeness.toFixed(2)}</td>
                   <td className="num">{d.betweenness.toFixed(2)}</td>
                 </tr>
@@ -185,6 +196,17 @@ export default function Network({ network, colours }: { network: Result['network
         </table>
       </details>
     </div>
+  )
+}
+
+function KnownList({ names }: { names: string[] }) {
+  if (!names.length) return <>No one else here</>
+  if (names.length <= 4) return <>{names.join(', ')}</>
+  return (
+    <details>
+      <summary>{names.slice(0, 3).join(', ')} and {names.length - 3} more</summary>
+      {names.slice(3).join(', ')}
+    </details>
   )
 }
 

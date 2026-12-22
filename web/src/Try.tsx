@@ -67,7 +67,7 @@ export default function Try() {
           </p>
         </form>
         {state.kind === 'error' && (
-          <p className="error" role="alert" tabIndex={-1} ref={errorRef}>{state.message}</p>
+          <p className="error" tabIndex={-1} ref={errorRef}>{state.message}</p>
         )}
       </section>
       {loading && <Pending text="Asking Steam about your friends. This can take up to a minute." />}

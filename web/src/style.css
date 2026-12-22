@@ -200,6 +200,8 @@ circle.private { fill: var(--paper); stroke-width: 2; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 th, td { text-align: left; padding: var(--s1) var(--s2); border-bottom: 1px solid var(--rule); }
 td { white-space: nowrap; }
+td.who { white-space: normal; min-width: 16ch; }
+td.who summary { cursor: pointer; color: var(--accent); }
 thead th { border-bottom: 1.5px solid var(--ink); font-weight: 650; }
 tbody th { font-weight: 500; }
 td .swatch { margin-right: var(--s2); }
@@ -212,3 +214,4 @@ td .swatch { margin-right: var(--s2); }
 @media (prefers-reduced-motion: no-preference) {
   a, button, input, select, .tabs a { transition: color 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out; }
 }
+.error .retry { margin-top: var(--s2); height: 40px; padding: 0 var(--s3); }
