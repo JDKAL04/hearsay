@@ -1,0 +1,12 @@
+{
+  "source": "BYU Condensing Steam dump (O'Neill et al., IMC 2016), --seeds 3000 --seed 1",
+  "players": 57441,
+  "seed_users": 3000,
+  "public_players": 46733,
+  "friendship_edges": 191725,
+  "plays": 3266314,
+  "played_plays": 1905693,
+  "distinct_games": 4160,
+  "median_friends": 4,
+  "median_played_games_public": 22
+}
