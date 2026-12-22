@@ -1,6 +1,7 @@
 {
   "source": "owner's own Steam network, 2 hops, 150 friends per player, 20000 players max",
   "players": 9,
+  "failed_fetches": 0,
   "public_players": 5,
   "friendship_edges": 11,
   "plays": 251,

@@ -23,6 +23,11 @@ MAX_PLAYERS = 20_000
 CONCURRENCY = 8
 HOPS = 2
 CHECKPOINT_EVERY = 500
+MAX_FAILED = 0.05
+
+
+class CrawlFailed(Exception):
+    pass
 
 
 def _load_cache(path: Path | None) -> dict:
@@ -31,10 +36,12 @@ def _load_cache(path: Path | None) -> dict:
 
 async def crawl(
     client, owner: str, max_friends: int = MAX_FRIENDS, max_players: int = MAX_PLAYERS,
-    concurrency: int = CONCURRENCY, state: Path | None = None,
-) -> Dataset:
+    concurrency: int = CONCURRENCY, state: Path | None = None, max_failed: float = MAX_FAILED,
+) -> tuple[Dataset, int]:
     """Breadth-first, each player fetched once. `state` makes the crawl resumable:
-    fetched players are checkpointed there and replayed without network on the next run."""
+    fetched players are checkpointed there and replayed without network on the next run.
+    Returns (dataset, failed fetch count). Raises CrawlFailed if the owner's own fetch fails or
+    more than `max_failed` of the players fail (those are stored as private, so the data would lie)."""
     cache: dict = _load_cache(state)  # id -> {"f": friend ids | None, "g": {appid: [min, recent]} | None}
     names: dict[int, str] = {int(a): n for a, n in cache.pop("_names", {}).items()}
     sem = asyncio.Semaphore(concurrency)
@@ -69,20 +76,27 @@ async def crawl(
 
     seen = {owner}
     frontier = [owner]
-    for hop in range(HOPS + 1):
-        await asyncio.gather(*(fetch(p) for p in frontier))
-        log.info("hop %d done: %d players", hop, len(seen))
-        if hop == HOPS:
-            break
-        nxt = []
-        for p in frontier:
-            for f in (cache.get(p) or {}).get("f") or []:
-                if f not in seen and len(seen) < max_players:
-                    seen.add(f)
-                    nxt.append(f)
-        frontier = nxt
-    checkpoint()
-    log.info("%d fetches failed (stored as private, retried on resume)", len(failed))
+    try:
+        for hop in range(HOPS + 1):
+            await asyncio.gather(*(fetch(p) for p in frontier))
+            log.info("hop %d done: %d players", hop, len(seen))
+            if hop == HOPS:
+                break
+            nxt = []
+            for p in frontier:
+                for f in (cache.get(p) or {}).get("f") or []:
+                    if f not in seen and len(seen) < max_players:
+                        seen.add(f)
+                        nxt.append(f)
+            frontier = nxt
+    finally:
+        checkpoint()  # also on Ctrl-C or a crash
+    if owner in failed:
+        raise CrawlFailed("The owner's own friends or library could not be fetched.")
+    if failed:
+        log.warning("%d of %d fetches failed (stored as private, retried on resume)", len(failed), len(seen))
+    if len(failed) > max_failed * len(seen):
+        raise CrawlFailed(f"{len(failed)} of {len(seen)} fetches failed; rerun to resume.")
 
     players = {}
     for p in seen:
@@ -95,15 +109,16 @@ async def crawl(
     for p in list(players.values()):
         for f in p.friends:
             players[f].friends.add(p.id)
-    return Dataset(players, names)
+    return Dataset(players, names), len(failed)
 
 
-def stats(data: Dataset) -> dict:
+def stats(data: Dataset, failed: int = 0) -> dict:
     pub = [p for p in data.players.values() if p.public]
     plays = sum(len(p.games) for p in pub)
     return {
         "source": f"owner's own Steam network, {HOPS} hops, {MAX_FRIENDS} friends per player, {MAX_PLAYERS} players max",
         "players": len(data.players),
+        "failed_fetches": failed,
         "public_players": len(pub),
         "friendship_edges": sum(len(p.friends) for p in data.players.values()) // 2,
         "plays": plays,
@@ -132,9 +147,14 @@ async def main() -> None:
         handlers=[logging.FileHandler(out / "own_network.log", encoding="utf-8"), logging.StreamHandler(sys.stdout)],
     )
     async with httpx.AsyncClient(limits=httpx.Limits(max_connections=CONCURRENCY)) as http:
-        data = await crawl(SteamClient(env["STEAM_API_KEY"], http), env["OWNER_STEAMID"], state=out / "own_network_state.json")
+        try:
+            data, failed = await crawl(SteamClient(env["STEAM_API_KEY"], http), env["OWNER_STEAMID"], state=out / "own_network_state.json")
+        except CrawlFailed as e:
+            log.error("aborted, nothing written: %s", e)
+            sys.exit(1)
     save(data, out / "own_network.json")
-    s = stats(data)
+    s = stats(data, failed)
+    Path("results").mkdir(exist_ok=True)
     Path("results/own_network_stats.json").write_text(json.dumps(s, indent=2) + "\n", encoding="utf-8")
     log.info("done: %s", s)
 
