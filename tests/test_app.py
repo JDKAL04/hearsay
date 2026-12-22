@@ -14,6 +14,7 @@ KEY = "SECRETKEY123"
 @pytest.fixture
 def api(monkeypatch):
     appmod._hits.clear()
+    appmod._daily[:] = [0, 0]
     monkeypatch.setenv("STEAM_API_KEY", KEY)
     fake = {"c": world(3, 7)[0]}
 
@@ -34,8 +35,9 @@ def test_recommend_ok(api):
     assert r.headers["cache-control"] == "no-store"
 
 
-def test_errors(api):
+def test_errors(api, monkeypatch):
     tc, fake = api
+    monkeypatch.setattr(appmod, "LIMIT", 99)  # this test makes more calls than one IP is allowed
     assert tc.post("/api/recommend", json={"profile": "!!"}).status_code == 400
     assert tc.post("/api/recommend", json={"profile": "nobody-here"}).status_code == 404
     fake["c"] = FakeClient({sid(0): None}, {})
@@ -44,6 +46,9 @@ def test_errors(api):
     fake["c"], _ = world(0, 4)
     r = tc.post("/api/recommend", json={"profile": sid(0)})
     assert r.status_code == 422 and "None of your friends share their game details" in r.json()["error"]
+    fake["c"] = FakeClient({sid(0): []}, {sid(0): {1: 5}})
+    r = tc.post("/api/recommend", json={"profile": sid(0)})
+    assert r.status_code == 422 and "no friends" in r.json()["error"] and "None of" not in r.json()["error"]
     fake["c"], _ = world()
     fake["c"].games[sid(0)] = appmod.SteamError("down")
     assert tc.post("/api/recommend", json={"profile": sid(0)}).status_code == 503
@@ -59,8 +64,8 @@ def test_missing_key(api, monkeypatch):
 
 def test_rate_limit(api):
     tc, _ = api
-    codes = [tc.post("/api/recommend", json={"profile": sid(0)}).status_code for _ in range(11)]
-    assert codes[:10] == [200] * 10 and codes[10] == 429
+    codes = [tc.post("/api/recommend", json={"profile": sid(0)}).status_code for _ in range(6)]
+    assert appmod.LIMIT == 5 and codes == [200] * 5 + [429]
     # a different forwarded address has its own allowance
     assert tc.post("/api/recommend", json={"profile": sid(0)}, headers={"x-forwarded-for": "9.9.9.9, 1.1.1.1"}).status_code == 200
 
@@ -119,6 +124,7 @@ def test_all_friend_calls_failed_is_503(api):
     assert r.status_code == 503 and "Steam" in r.json()["error"]
 
 
+@pytest.mark.slow_timing
 def test_slow_visitor_is_503(api, monkeypatch):
     tc, fake = api
     monkeypatch.setattr(appmod.config, "VISITOR_BUDGET", 0.05)
@@ -129,6 +135,7 @@ def test_slow_visitor_is_503(api, monkeypatch):
     assert r.status_code == 503 and time.monotonic() - t < 0.4
 
 
+@pytest.mark.slow_timing
 def test_slow_friends_skipped_not_fatal(api, monkeypatch):
     tc, fake = api
     monkeypatch.setattr(appmod.config, "FRIEND_BUDGET", 0.1)
@@ -162,3 +169,44 @@ def test_static_fallback(api, tmp_path, monkeypatch):
         r = tc.get(p)
         assert r.status_code == 404 and r.json() == {"error": "Not found."}
     assert tc.get("/../app.py").text == "<p>hi</p>"
+
+
+def test_daily_cap(api, monkeypatch):
+    tc, _ = api
+    monkeypatch.setattr(appmod.config, "DAILY_LOOKUP_CAP", 2)
+    hdr = lambda n: {"x-forwarded-for": f"7.7.7.{n}"}  # noqa: E731  distinct IPs, so only the global cap can trip
+    codes = [tc.post("/api/recommend", json={"profile": sid(0)}, headers=hdr(n)).status_code for n in range(3)]
+    assert codes == [200, 200, 503]
+    r = tc.post("/api/recommend", json={"profile": sid(0)}, headers=hdr(9))
+    assert r.json()["error"] == appmod.DAILY_CAP_MSG and "try the demo" in r.json()["error"]
+    assert tc.get("/api/demo").status_code == 200  # the demo never spends Steam calls
+    appmod._daily[0] -= 1  # a new day resets the count
+    assert tc.post("/api/recommend", json={"profile": sid(0)}, headers=hdr(10)).status_code == 200
+
+
+def test_ip_limited_requests_do_not_spend_daily_cap(api):
+    tc, _ = api
+    for _ in range(8):
+        tc.post("/api/recommend", json={"profile": sid(0)})
+    assert appmod._daily[1] == appmod.LIMIT
+
+
+def test_security_headers_and_no_openapi(api):
+    tc, _ = api
+    for r in (tc.get("/api/demo"), tc.get("/nowhere")):
+        assert r.headers["x-content-type-options"] == "nosniff"
+        assert r.headers["referrer-policy"] == "strict-origin-when-cross-origin"
+        assert r.headers["x-frame-options"] == "DENY"
+    assert "openapi" not in tc.get("/openapi.json").text  # falls through to the site, no schema
+
+
+def test_hashed_assets_are_immutable(api, tmp_path, monkeypatch):
+    tc, _ = api
+    monkeypatch.setattr(appmod, "DIST", tmp_path)
+    (tmp_path / "index.html").write_text("<p>hi</p>")
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "assets" / "app-abc.js").write_text("x")
+    (tmp_path / "favicon.svg").write_text("y")
+    assert tc.get("/assets/app-abc.js").headers["cache-control"] == "public, max-age=31536000, immutable"
+    assert "immutable" not in tc.get("/favicon.svg").headers.get("cache-control", "")
+    assert tc.get("/").headers["cache-control"] == "no-cache"

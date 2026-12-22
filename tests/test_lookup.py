@@ -3,7 +3,7 @@ import asyncio
 import pytest
 
 from hearsay.config import LIVE_METHOD, PARAMS
-from hearsay.lookup import NoFriendData, PrivateFriendList, live_lookup, result_json
+from hearsay.lookup import NoFriendData, NoFriends, PrivateFriendList, live_lookup, result_json
 from hearsay.steam import SteamError
 from tests.fakes import FakeClient, sid, world
 
@@ -68,5 +68,5 @@ def test_150_friends_counts():
 
 
 def test_visitor_with_no_friends():
-    with pytest.raises(NoFriendData):
+    with pytest.raises(NoFriends):
         run(FakeClient({sid(0): []}, {sid(0): {1: 5}}))

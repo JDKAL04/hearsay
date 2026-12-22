@@ -14,6 +14,10 @@ class PrivateFriendList(Exception):
     pass
 
 
+class NoFriends(Exception):
+    pass
+
+
 class NoFriendData(Exception):
     pass
 
@@ -37,6 +41,8 @@ async def live_lookup(client: SteamClient, profile: str, max_friends: int = 100)
         ids = await client.friends(target)
         if ids is None:
             raise PrivateFriendList
+        if not ids:
+            raise NoFriends
         return target, ids, await client.owned_games(target)  # None: private, or owns nothing
 
     target, ids, mine = await _within(mine_calls(), config.VISITOR_BUDGET)

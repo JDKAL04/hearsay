@@ -13,3 +13,6 @@ PARAMS = Params(a=0.02, b=4.0, restart=0.3)
 VISITOR_BUDGET = 25.0
 FRIEND_BUDGET = 70.0
 NAMES_BUDGET = 10.0
+
+# Live lookups per instance per UTC day (~200 Steam calls each; Steam allows ~100k/day per key).
+DAILY_LOOKUP_CAP = 300
