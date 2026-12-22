@@ -186,3 +186,23 @@ def test_retry_after_honoured(monkeypatch):
 def test_id_regex_ascii_only():
     with pytest.raises(ValueError):
         parse_profile("\u0661" * 17)
+
+
+def test_odd_retry_after_cannot_raise(monkeypatch):
+    async def fake_sleep(d):
+        pass
+
+    monkeypatch.setattr("hearsay.steam.asyncio.sleep", fake_sleep)
+    n = []
+
+    def h(req):
+        n.append(1)
+        if len(n) == 1:
+            return httpx.Response(429, headers={"Retry-After": b"\xb2"})  # str.isdigit() is True, int() raises
+        return httpx.Response(200, json={"friendslist": {"friends": []}})
+
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(h)) as http:
+            return await SteamClient(KEY, http).friends("9")
+
+    assert asyncio.run(go()) == []

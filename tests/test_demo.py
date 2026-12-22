@@ -41,3 +41,14 @@ def test_demo_tastes_cluster():
     within = [jac(a, b) for k, a in enumerate(ids) for b in ids[k + 1:] if group_of[a] == group_of[b]]
     across = [jac(a, b) for k, a in enumerate(ids) for b in ids[k + 1:] if group_of[a] != group_of[b]]
     assert sum(within) / len(within) > sum(across) / len(across)
+
+
+def test_live_config_matches_tuned_results():
+    import json
+    from pathlib import Path
+
+    from hearsay import config
+
+    byu = json.loads((Path(__file__).parent.parent / "results" / "byu.json").read_text(encoding="utf-8"))
+    assert config.LIVE_METHOD == byu["live_method"]
+    assert config.PARAMS.restart == byu["params"]["restart"]

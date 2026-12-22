@@ -42,10 +42,6 @@ def _malformed():
         raise SteamError("Steam sent a reply that could not be read.") from None
 
 
-class PrivateProfile(SteamError):
-    pass
-
-
 class NotFound(SteamError):
     pass
 
@@ -88,7 +84,7 @@ class SteamClient:
             if (r.status_code == 429 or r.status_code >= 500) and attempt < 2:
                 delay = self._backoff * 2**attempt
                 ra = r.headers.get("Retry-After", "")
-                if r.status_code == 429 and ra.isdigit():
+                if r.status_code == 429 and ra.isdecimal():
                     delay = min(int(ra), 5) * self._backoff / 0.5
                 await asyncio.sleep(delay)
                 continue
