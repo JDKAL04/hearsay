@@ -72,7 +72,7 @@ def test_demo(api):
     assert j["suggestions"] and all(s["friends"] for s in j["suggestions"])
     assert len({n["community"] for n in j["network"]["nodes"]}) >= 3
     assert tc.get("/api/demo", params={"player": j["players"][-1]["id"]}).status_code == 200
-    assert appmod.DEMO_DEFAULT in [p["id"] for p in j["players"]]
+    assert appmod.DEMO_DEFAULT in [p["id"] for p in j["players"]] and j["player"] == appmod.DEMO_DEFAULT
     assert tc.get("/api/demo", params={"player": "1"}).status_code == 400
 
 

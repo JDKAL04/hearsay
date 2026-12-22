@@ -109,7 +109,7 @@ def demo(player: str | None = None):
         player = DEMO_DEFAULT
     elif player not in ids:
         return _err(400, "Pick one of the demo players.")
-    return {**_demo_result(player), "players": [{"id": i, "name": data.players[i].name} for i in ids]}
+    return {**_demo_result(player), "player": player, "players": [{"id": i, "name": data.players[i].name} for i in ids]}
 
 
 @app.get("/{path:path}")
@@ -122,4 +122,4 @@ def site(path: str):
     f = (DIST / path).resolve()
     if path and f.is_file() and f.is_relative_to(DIST.resolve()):
         return FileResponse(f)
-    return FileResponse(index)
+    return FileResponse(index, headers={"Cache-Control": "no-cache"})  # hashed assets change on each build
