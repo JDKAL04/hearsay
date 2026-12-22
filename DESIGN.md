@@ -26,6 +26,12 @@ colors:
   dark-band: "oklch(0.4 0.1 152)"
   dark-accent: "oklch(0.8 0.13 152)"
 typography:
+  display:
+    fontFamily: "Archivo, system-ui, sans-serif"
+    fontSize: "40px"
+    fontWeight: 720
+    lineHeight: 1.1
+    letterSpacing: "-0.025em"
   headline:
     fontFamily: "Archivo, system-ui, sans-serif"
     fontSize: "33px"
@@ -133,7 +139,7 @@ Dark mode is a full theme (blue-black paper, light ink, a lighter green accent),
 
 ## Typography
 
-Archivo, one variable family, self-hosted under `web/src/fonts` (OFL licence beside it); no font CDN. Fixed px scale near 1.2 (14, 15, 16, 17, 19, 23, 33). Headline 33 px (28 px under 600 px wide), weight 720, tracking -0.02em, balanced wrapping. Numbers that are compared (ranks, legend counts, table) use tabular figures.
+Archivo, one variable family, self-hosted under `web/src/fonts` (OFL licence beside it); no font CDN. Fixed px scale near 1.2 (12, 14, 15, 16, 17, 19, 23, 33, 40). Display 40 px (32 px under 600 px wide) is the landing headline only. Headline 33 px (28 px under 600 px wide), weight 720, tracking -0.02em, balanced wrapping. Numbers that are compared (ranks, legend counts, table) use tabular figures.
 
 ## Layout
 
@@ -159,6 +165,9 @@ Square corners; controls take a 2 px radius. Swatches are 10 px squares. Network
 - **Error:** a sentence in a tinted box with a full error-coloured border; it takes focus and is announced as an alert.
 - **Suggestion:** rank, game name linked to its Steam store page, a score bar relative to the top suggestion (ink on paper-2), then up to three friend lines with group swatches and a native `<details>` for the rest.
 - **Network:** "Size friends by" radios, the SVG drawing (labels on the five most central friends without overlaps, friends who know no one else in a row at the bottom), a legend, a definition list explaining each measure in one sentence, and a `<details>` table of the same data for keyboard and screen-reader use.
+- **Landing:** display headline, a 19 px lede, the primary action as a link styled like the primary button plus a plain link to the demo; then "How a suggestion is made" as three ranked rows (stacked under 760 px) and "Tested before it went live" as three stat figures (33 px tabular numbers above a 15 px ink-2 label), all read from `results/`.
+- **Write-up (`#how`):** a numbered contents list in two columns, sections 880 px max with prose at 65ch, a facts list (label left, tabular figure right, hairline rows), and tables with a left-aligned caption. Section links are `#how-…`.
+- **Dot-and-interval chart:** one row per method (label, track, value), a 2 px ink line across the 95% interval and a 14 px dot at the mean ringed in paper, hairline gridlines and small ink-2 tick labels. One hue: ink; the live method alone takes the accent and a small outlined "live" tag, so it is never colour alone. Built from HTML, not SVG, so text stays at its real size on a phone. Each chart has a table with the same numbers beside it.
 - **Motion:** colour transitions of 150 ms on links and controls, only when `prefers-reduced-motion` is `no-preference`. Nothing animates on load or scroll.
 
 ## Do's and Don'ts
@@ -167,5 +176,6 @@ Square corners; controls take a 2 px radius. Swatches are 10 px squares. Network
 - Do label made-up data as made up.
 - Do explain each network measure in one plain sentence beside the drawing.
 - Don't add shadows, gradients, glass, rounded cards or game-art tiles.
-- Don't add decorative scroll or entrance animations.
+- Don't add decorative scroll or entrance animations. The landing and write-up have no scroll-driven moment on purpose.
+- Don't hand-copy result numbers; import them from `results/`.
 - Don't load fonts or scripts from third parties, and don't store a looked-up profile anywhere.

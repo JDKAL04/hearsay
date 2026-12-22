@@ -25,11 +25,11 @@ Every suggestion is explained by named friends and their playtime ("Arjun plays 
 
 - Live lookup: the visitor pastes a profile link; the server reads up to 100 direct friends and their friend lists through the Steam Web API. Takes several seconds; private friends are skipped and counted.
 - Demo: a made-up network of players, so anyone can see it working without a Steam account.
-- A method and results write-up (separate surface, Task 12).
+- A method and results write-up (`#how`), numbers imported from `results/` at build time.
 
 ## Capabilities and Constraints
 
-- Pages: try it (`#try`, default), demo (`#demo`), how it works (`#how`, later).
+- Pages: landing (no hash, default), try it (`#try`), demo (`#demo`), how it works (`#how`, sections `#how-…`).
 - Errors arrive from the API as plain sentences (bad profile, not found, private friend list, no friend data, Steam down, rate-limited).
 - Never stores or logs a visitor's lookup; no analytics, trackers or external font CDNs.
 - Owned games are never recommended.
@@ -43,7 +43,7 @@ Every suggestion is explained by named friends and their playtime ("Arjun plays 
 ## Evidence on Hand
 
 - Demo network from `hearsay/demo.py` (made-up players and games; label it as made up).
-- Evaluation results in `results/` (used by the write-up, not these pages).
+- Evaluation results in `results/` (used by the landing page and the write-up).
 - No testimonials, user counts or press; never invent them.
 
 ## Product Principles
