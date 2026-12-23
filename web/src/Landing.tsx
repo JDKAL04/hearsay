@@ -1,4 +1,5 @@
 import { byu, dec, int, METHOD_LINES, METHOD_NAMES, pct } from './results.ts'
+import { CountUp } from './motion.tsx'
 
 const live = byu.methods[byu.live_method]
 const friends = byu.methods.friend_popularity
@@ -6,7 +7,7 @@ const friends = byu.methods.friend_popularity
 export default function Landing() {
   return (
     <>
-      <section className="hero" aria-labelledby="home-title">
+      <section className="hero" aria-labelledby="home-title" data-reveal>
         <h1 id="home-title">Games your friends play, ranked by how they play them.</h1>
         <p className="lede">
           Paste a Steam profile link. Hearsay reads your friends' libraries and which of them know each
@@ -19,7 +20,7 @@ export default function Landing() {
         </div>
       </section>
 
-      <section className="block" aria-labelledby="steps-title">
+      <section className="block" aria-labelledby="steps-title" data-reveal>
         <h2 id="steps-title">How a suggestion is made</h2>
         <ol className="steps">
           <li>
@@ -48,12 +49,12 @@ export default function Landing() {
         </ol>
       </section>
 
-      <section className="block" aria-labelledby="tested-title">
+      <section className="block" aria-labelledby="tested-title" data-reveal>
         <h2 id="tested-title">Tested before it went live</h2>
         <dl className="stats">
-          <div><dt>players in the test</dt><dd>{int(byu.test_size)}</dd></div>
-          <div><dt>got a hidden game back in their top 10</dt><dd>{pct(live['hit@10'].mean)}</dd></div>
-          <div><dt>different games suggested across them</dt><dd>{int(live.coverage.value)}</dd></div>
+          <div><dt>players in the test</dt><dd><CountUp value={byu.test_size} format={(n) => int(Math.round(n))} /></dd></div>
+          <div><dt>got a hidden game back in their top 10</dt><dd><CountUp value={live['hit@10'].mean} format={pct} /></dd></div>
+          <div><dt>different games suggested across them</dt><dd><CountUp value={live.coverage.value} format={(n) => int(Math.round(n))} /></dd></div>
         </dl>
         <p className="prose">
           For each player in a 2016 sample of Steam, about a fifth of the games they had played were hidden,

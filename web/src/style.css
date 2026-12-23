@@ -16,24 +16,25 @@
 }
 
 :root {
-  color-scheme: light dark;
-  --paper: oklch(0.985 0.003 150);
-  --paper-2: oklch(0.955 0.006 150);
-  --ink: oklch(0.21 0.012 150);
-  --ink-2: oklch(0.43 0.012 150);
-  --rule: oklch(0.86 0.006 150);
-  --band: oklch(0.47 0.115 152);
-  --band-ink: oklch(0.99 0.005 150);
-  --accent: oklch(0.45 0.115 152);
-  --accent-ink: oklch(0.99 0.005 150);
-  --error: oklch(0.5 0.17 28);
-  --error-bg: oklch(0.96 0.025 28);
-  --g0: oklch(0.55 0.15 250);
-  --g1: oklch(0.6 0.14 150);
-  --g2: oklch(0.65 0.16 52);
-  --g3: oklch(0.62 0.12 88);
-  --g4: oklch(0.52 0.16 305);
-  --gx: oklch(0.65 0.006 150);
+  /* dark by default, for everyone; bright, high-contrast colours on it */
+  color-scheme: dark;
+  --paper: oklch(0.16 0.012 250);
+  --paper-2: oklch(0.21 0.014 250);
+  --ink: oklch(0.97 0.005 150);
+  --ink-2: oklch(0.8 0.01 150);
+  --rule: oklch(0.34 0.012 250);
+  --band: oklch(0.8 0.2 148);
+  --band-ink: oklch(0.17 0.03 150);
+  --accent: oklch(0.86 0.2 145);
+  --accent-ink: oklch(0.17 0.03 150);
+  --error: oklch(0.78 0.16 28);
+  --error-bg: oklch(0.27 0.06 28);
+  --g0: oklch(0.76 0.16 245);
+  --g1: oklch(0.83 0.15 185);
+  --g2: oklch(0.8 0.17 55);
+  --g3: oklch(0.9 0.17 100);
+  --g4: oklch(0.76 0.18 330);
+  --gx: oklch(0.62 0.01 250);
 
   --s1: 4px; --s2: 8px; --s3: 16px; --s4: 24px; --s5: 32px; --s6: 48px; --s7: 64px;
   font-family: "Archivo", system-ui, sans-serif;
@@ -43,27 +44,6 @@
   background: var(--paper);
   -webkit-font-smoothing: antialiased;
   scrollbar-color: var(--ink-2) var(--paper-2);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: oklch(0.19 0.012 250);
-    --paper-2: oklch(0.235 0.014 250);
-    --ink: oklch(0.95 0.006 150);
-    --ink-2: oklch(0.76 0.01 150);
-    --rule: oklch(0.34 0.012 250);
-    --band: oklch(0.4 0.1 152);
-    --accent: oklch(0.8 0.13 152);
-    --accent-ink: oklch(0.19 0.012 250);
-    --error: oklch(0.78 0.13 28);
-    --error-bg: oklch(0.27 0.05 28);
-    --g0: oklch(0.72 0.13 250);
-    --g1: oklch(0.76 0.14 150);
-    --g2: oklch(0.77 0.14 55);
-    --g3: oklch(0.84 0.12 90);
-    --g4: oklch(0.72 0.14 305);
-    --gx: oklch(0.6 0.008 250);
-  }
 }
 
 * { box-sizing: border-box; }
@@ -88,16 +68,17 @@ p { margin: 0; }
 
 /* Header band: the one committed colour field */
 .band { background: var(--band); color: var(--band-ink); }
-.band-row { display: flex; align-items: stretch; justify-content: space-between; gap: var(--s4); min-height: 56px; }
-.brand { color: var(--band-ink); font-weight: 750; font-size: 20px; letter-spacing: -0.01em; text-decoration: none; display: flex; align-items: center; }
+.band { view-transition-name: masthead; position: relative; overflow: hidden; }
+.band-row { display: flex; align-items: stretch; justify-content: flex-end; gap: var(--s4); min-height: 48px; position: relative; z-index: 1; }
 .tabs { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--s4); height: 100%; }
 .tabs li { display: flex; }
-.tabs a {
-  color: var(--band-ink); text-decoration: none; font-weight: 550; display: flex; align-items: center;
-  border-bottom: 3px solid transparent; border-top: 3px solid transparent;
+.tabs a { color: var(--band-ink); text-decoration: none; font-weight: 550; display: flex; align-items: center; position: relative; }
+.tabs a::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--band-ink);
+  transform: scaleX(0); transform-origin: left; opacity: 0.5;
 }
-.tabs a:hover { border-bottom-color: color-mix(in oklch, var(--band-ink) 50%, transparent); }
-.tabs a[aria-current="page"] { border-bottom-color: var(--band-ink); }
+.tabs a:hover::after { transform: scaleX(1); }
+.tabs a[aria-current="page"]::after { transform: scaleX(1); opacity: 1; }
 .band :focus-visible { outline-color: var(--band-ink); }
 
 main.wrap { flex: 1; padding-top: var(--s6); padding-bottom: var(--s7); }
@@ -179,10 +160,16 @@ circle.private { fill: var(--paper); stroke-width: 2; }
 
 /* Network */
 .network { display: grid; gap: var(--s3); }
-.network svg { width: 100%; height: auto; display: block; background: var(--paper-2); border-top: 1.5px solid var(--ink); }
-.edges line { stroke: var(--ink-2); stroke-opacity: 0.45; stroke-width: 1; }
-.labels text { font-size: 13px; font-weight: 600; fill: var(--ink); paint-order: stroke; stroke: var(--paper-2); stroke-width: 4px; stroke-linejoin: round; }
-.labels text.note { font-size: 12px; font-weight: 450; fill: var(--ink-2); }
+.net-frame svg { width: 100%; height: auto; display: block; overflow: hidden; }
+.edges line { stroke: var(--ink-2); stroke-opacity: 0.45; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.edges line.on { stroke: var(--accent); stroke-opacity: 1; stroke-width: 2; }
+.edges line.off { stroke-opacity: 0.1; }
+.nodes circle { cursor: pointer; vector-effect: non-scaling-stroke; }
+.nodes circle.off { opacity: 0.2; }
+.nodes circle.picked { stroke: var(--ink); stroke-width: 3; }
+.labels text { font-weight: 600; fill: var(--ink); paint-order: stroke; stroke: var(--paper-2); stroke-linejoin: round; pointer-events: none; }
+.labels text.main { font-weight: 760; }
+.labels text.note { font-size: 0.92em; font-weight: 450; fill: var(--ink-2); }
 .measure { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); align-items: center; }
 .measure legend { font-weight: 600; font-size: 14px; float: left; margin-right: var(--s2); padding: 0; }
 .measure label { display: inline-flex; align-items: center; gap: var(--s1); font-size: 15px; cursor: pointer; min-height: 32px; }
@@ -267,7 +254,7 @@ table.narrow { width: auto; min-width: 320px; }
 .dotplot [role="img"] { border-top: 1.5px solid var(--ink); }
 .dp-row { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr) 48px; gap: var(--s3); align-items: center; min-height: 36px; border-bottom: 1px solid var(--rule); }
 .dp-label { font-size: 14px; line-height: 1.25; }
-.dp-track { position: relative; align-self: stretch; }
+.dp-track { position: relative; align-self: stretch; overflow: hidden; }
 .dp-grid { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--rule); }
 .dp-ci { position: absolute; top: 50%; height: 2px; transform: translateY(-50%); background: var(--ink); }
 .dp-dot { position: absolute; top: 50%; width: 14px; height: 14px; border: 2px solid var(--paper); border-radius: 50%; transform: translate(-50%, -50%); background: var(--ink); }
@@ -276,6 +263,151 @@ table.narrow { width: auto; min-width: 320px; }
 .dp-axis { border-bottom: 0; min-height: 24px; }
 .dp-tick { position: absolute; top: 2px; transform: translateX(-50%); font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 @media (max-width: 600px) { .dp-row { grid-template-columns: 112px minmax(0, 1fr) 40px; gap: var(--s2); } .dp-label { font-size: 13px; } .dp-label .tag { margin-left: 0; } }
-@media (max-width: 420px) { .tabs { gap: var(--s3); } .band-row { gap: var(--s3); } .brand { font-size: 18px; } }
+@media (max-width: 420px) { .tabs { gap: var(--s3); } .band-row { gap: var(--s3); } }
 .writeup tbody th { min-width: 11em; }
 .dp-row { padding-right: var(--s1); }
+
+/* ---------- Masthead ---------- */
+:root { --ease: cubic-bezier(0.16, 1, 0.3, 1); }
+.mast { position: relative; }
+.wordmark {
+  view-transition-name: wordmark; position: relative; z-index: 1; display: block; width: fit-content;
+  color: var(--band-ink); text-decoration: none; font-weight: 820; letter-spacing: -0.04em; line-height: 0.86;
+  font-size: clamp(56px, 9vw, 112px); padding: var(--s1) 0 calc(0.2em + var(--s3));
+}
+.wordmark span { display: inline-block; }
+.band-home .wordmark { font-size: clamp(76px, 14vw, 200px); padding: var(--s3) 0 calc(0.2em + var(--s5)); }
+.band :focus-visible.wordmark { outline-offset: 6px; }
+.hero-graph { position: absolute; inset: -40px -24px 0 auto; width: 34%; height: calc(100% + 40px); pointer-events: none; }
+.hg-edges line { stroke: var(--band-ink); stroke-opacity: 0.32; stroke-width: 1.25; }
+.hg-nodes circle { fill: var(--band); stroke: var(--band-ink); stroke-opacity: 0.75; stroke-width: 1.5; transform-box: fill-box; transform-origin: center; }
+.hg-nodes circle.you { fill: var(--band-ink); stroke-opacity: 1; }
+.hg-word circle { fill: var(--band-ink); opacity: 0; }
+.hg-you { fill: var(--band-ink); font-size: 14px; font-weight: 650; opacity: 0.9; }
+@media (max-width: 900px) { .hero-graph { width: 100%; opacity: 0.45; } }
+
+/* ---------- Zoomable chart frame ---------- */
+.zoom-frame { display: grid; gap: var(--s2); position: relative; }
+.zoom-bar { display: flex; align-items: center; justify-content: flex-end; gap: var(--s1); }
+button.icon {
+  width: 32px; height: 32px; padding: 0; display: grid; place-items: center;
+  background: var(--paper); color: var(--ink); border: 1px solid var(--rule);
+}
+button.icon:hover { background: var(--paper-2); border-color: var(--ink); }
+button.icon:disabled { cursor: default; background: var(--paper); color: var(--ink-2); opacity: 0.45; }
+.full-toggle { margin-left: var(--s1); }
+.zoom-level { font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; min-width: 4.5ch; text-align: right; }
+.zoom-stage { position: relative; overflow: hidden; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.zoom-stage.is-zoomed { touch-action: none; }
+.zoom-stage.is-dragging { cursor: grabbing; }
+.zoom-stage:focus-visible { outline-offset: -3px; }
+.net-frame .zoom-stage { background: var(--paper-2); border-top: 1.5px solid var(--ink); }
+.zoom-hint { font-size: 12px; color: var(--ink-2); }
+.text-button { height: 32px; padding: 0 var(--s3); font-size: 14px; justify-self: start; }
+
+.view { transform-origin: 0 0; }
+.node-card {
+  position: absolute; left: var(--s2); bottom: var(--s2); max-width: calc(100% - 16px);
+  display: grid; gap: var(--s2); padding: var(--s3); background: var(--paper); border: 1.5px solid var(--ink); font-size: 14px;
+}
+.node-name { font-weight: 700; display: flex; align-items: baseline; gap: var(--s2); font-size: 16px; }
+.node-card dl { margin: 0; display: grid; gap: 2px; }
+.node-card dl div { display: flex; justify-content: space-between; gap: var(--s4); }
+.node-card dt { color: var(--ink-2); }
+.node-card dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+/* Full screen: the native API, or a fixed overlay where there is none */
+.zoom-frame:fullscreen, .zoom-frame.is-full {
+  background: var(--paper); padding: var(--s4); grid-template-rows: auto minmax(0, 1fr) auto auto; overflow: auto;
+}
+.zoom-frame.is-full { position: fixed; inset: 0; z-index: 20; }
+.zoom-frame:fullscreen .zoom-stage, .zoom-frame.is-full .zoom-stage { height: 100%; min-height: 0; display: grid; align-content: center; }
+.zoom-frame:fullscreen svg, .zoom-frame.is-full svg { height: 100%; max-height: 100%; }
+.dp-frame:fullscreen .dp-row, .dp-frame.is-full .dp-row { min-height: 64px; }
+.dp-frame:fullscreen .dp-label, .dp-frame.is-full .dp-label, .dp-frame:fullscreen .dp-val, .dp-frame.is-full .dp-val { font-size: 17px; }
+.zoom-frame::backdrop { background: var(--paper); }
+
+/* ---------- Motion ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+
+  /* masthead: the name rises in letter by letter, then the network assembles and word spreads through it */
+  .wordmark span { animation: letter-in 900ms var(--ease) both; animation-delay: calc(var(--i) * 55ms + 60ms); transition: transform 380ms var(--ease); transition-delay: calc(var(--i) * 22ms); }
+  .wordmark:hover span { transform: translateY(-0.05em); }
+  .hg-edges line { stroke-dasharray: 1; animation: draw 1000ms var(--ease) var(--d) both; }
+  .hg-nodes circle {
+    animation: pop 700ms var(--ease) var(--d) both, heard 5.6s linear calc(2.4s + var(--h) * 0.45s) infinite;
+  }
+  .hg-nodes circle.you { animation: pop 700ms var(--ease) var(--d) both; }
+  .hg-word circle { animation: hop 5.6s linear calc(2.4s + var(--h) * 0.45s) infinite; }
+  .hg-you { animation: fade-in 600ms ease-out 700ms both; }
+  .paused, .paused * { animation-play-state: paused !important; }
+
+  /* scroll reveals: content is visible unless the script has started (html.js) */
+  html.js [data-reveal] { opacity: 0; transform: translateY(28px); filter: blur(5px); }
+  html.js [data-reveal].is-in {
+    opacity: 1; transform: none; filter: none;
+    transition: opacity 700ms var(--ease), transform 900ms var(--ease), filter 700ms var(--ease);
+  }
+  html.js .steps li, html.js .stats div { opacity: 0; transform: translateY(18px); }
+  html.js .is-in .steps li, html.js .is-in .stats div { opacity: 1; transform: none; transition: opacity 600ms var(--ease) 150ms, transform 800ms var(--ease) 150ms; }
+  html.js .is-in .steps li:nth-child(2), html.js .is-in .stats div:nth-child(2) { transition-delay: 260ms; }
+  html.js .is-in .steps li:nth-child(3), html.js .is-in .stats div:nth-child(3) { transition-delay: 370ms; }
+  .rank { transition: color 200ms; }
+  .steps li:hover .rank { color: var(--accent); }
+
+  /* dot plots: intervals extend from their left end, then each mean drops in */
+  .dp-ci { transform-origin: left center; transition: left 320ms var(--ease), width 320ms var(--ease), scale 900ms var(--ease) calc(var(--i, 0) * 90ms + 200ms); }
+  .dp-dot { transition: left 320ms var(--ease), scale 500ms var(--ease) calc(var(--i, 0) * 90ms + 650ms); }
+  .dp-grid, .dp-tick { transition: left 320ms var(--ease); }
+  html.js .dotplot:not(.is-in) .dp-ci { scale: 0 1; }
+  html.js .dotplot:not(.is-in) .dp-dot { scale: 0; }
+  .zoom-stage.is-dragging .dp-ci, .zoom-stage.is-dragging .dp-dot, .zoom-stage.is-dragging .dp-grid, .zoom-stage.is-dragging .dp-tick { transition: none; }
+
+  /* network: zoom eases, sizes ease when the measure changes, focus fades the rest */
+  .view { transition: transform 300ms var(--ease); }
+  .view.live { transition: none; }
+  .nodes circle { transition: r 450ms var(--ease), opacity 220ms ease-out; }
+  .edges line { transition: stroke-opacity 220ms ease-out, stroke 220ms ease-out; }
+  .node-card { animation: card-in 260ms var(--ease) both; }
+  .zoom-frame.is-full { animation: full-in 320ms var(--ease) both; }
+
+  /* suggestions arrive as a ranked list; each score bar grows to its length */
+  .suggestion { animation: rise-in 650ms var(--ease) both; animation-delay: calc(var(--i, 0) * 60ms); }
+  .bar span { transform-origin: left; animation: grow 1000ms var(--ease) both; animation-delay: calc(var(--i, 0) * 60ms + 220ms); }
+  .results .col-network { animation: fade-in 600ms ease-out 200ms both; }
+  .skeleton span { animation: breathe 1.4s ease-in-out infinite alternate; }
+  .skeleton span:nth-child(2) { animation-delay: 150ms; } .skeleton span:nth-child(3) { animation-delay: 300ms; } .skeleton span:nth-child(4) { animation-delay: 450ms; }
+
+  .tabs a::after { transition: transform 320ms var(--ease), opacity 200ms; }
+  button:active:not(:disabled), a.button:active { transform: scale(0.97); }
+  button, a.button { transition: background-color 150ms ease-out, transform 120ms ease-out, border-color 150ms ease-out, color 150ms ease-out; }
+
+  /* tab changes: the masthead morphs to its new size, the page cross-fades up */
+  ::view-transition-old(root) { animation: 180ms ease-in both fade-out; }
+  ::view-transition-new(root) { animation: 420ms var(--ease) both page-in; }
+  ::view-transition-group(masthead), ::view-transition-group(wordmark) { animation-duration: 480ms; animation-timing-function: var(--ease); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* fewer, gentler: fades keep the feedback, nothing travels */
+  .wordmark span, .hg-you, .node-card, .suggestion, .results .col-network { animation: fade-in 300ms ease-out both; }
+  .hg-word { display: none; }
+  html.js [data-reveal] { opacity: 0; }
+  html.js [data-reveal].is-in { opacity: 1; transition: opacity 300ms ease-out; }
+  .nodes circle { transition: opacity 150ms; }
+}
+
+@keyframes letter-in { from { opacity: 0; transform: translateY(0.38em); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes heard { 0% { fill: var(--band-ink); } 14% { fill: var(--band); } 100% { fill: var(--band); } }
+@keyframes hop { 0% { offset-distance: 0%; opacity: 1; } 8% { offset-distance: 100%; opacity: 1; } 8.5%, 100% { offset-distance: 100%; opacity: 0; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes page-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes grow { from { scale: 0 1; } to { scale: 1 1; } }
+@keyframes card-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes full-in { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes breathe { from { opacity: 1; } to { opacity: 0.45; } }

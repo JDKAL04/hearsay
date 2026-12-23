@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { reducedMotion } from './motion.tsx'
+import { HeroGraph, Wordmark } from './Wordmark.tsx'
 import Try from './Try.tsx'
 import Demo from './Demo.tsx'
 import Landing from './Landing.tsx'
@@ -24,7 +27,13 @@ export default function App() {
   const [page, setPage] = useState<Page>(route)
 
   useEffect(() => {
-    const onHash = () => setPage(route())
+    // tab changes cross-fade through a view transition where the browser has one
+    const onHash = () => {
+      const next = route()
+      const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown }
+      if (!doc.startViewTransition || reducedMotion()) { setPage(next); return }
+      doc.startViewTransition(() => flushSync(() => setPage(next)))
+    }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
@@ -43,9 +52,8 @@ export default function App() {
     <>
       {/* focus main without touching the hash, so Back never lands on #main */}
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus() }}>Skip to content</a>
-      <header className="band">
+      <header className={`band${page === 'home' ? ' band-home' : ''}`}>
         <div className="wrap band-row">
-          <a className="brand" href="#">Hearsay</a>
           <nav aria-label="Pages">
             <ul className="tabs">
               {(Object.keys(PAGES) as (keyof typeof PAGES)[]).map((p) => (
@@ -55,6 +63,10 @@ export default function App() {
               ))}
             </ul>
           </nav>
+        </div>
+        <div className="wrap mast">
+          <Wordmark />
+          {page === 'home' && <HeroGraph />}
         </div>
       </header>
       <main id="main" tabIndex={-1} className="wrap">

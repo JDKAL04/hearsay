@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, type CSSProperties } from 'react'
 import type { Counts, FriendPlay, Node, Result, Suggestion } from './api.ts'
 import Network from './Network.tsx'
 
@@ -70,7 +70,7 @@ function Suggestions({ items, colourOf }: { items: Suggestion[]; colourOf: (name
       {items.map((s, i) => {
         const pct = Math.max(2, Math.round((s.score / top) * 100))
         return (
-          <li key={s.appid} className="suggestion">
+          <li key={s.appid} className="suggestion" style={{ '--i': i } as CSSProperties}>
             <span className="rank" aria-hidden="true">{i + 1}</span>
             <div className="suggestion-body">
               <h3>

@@ -38,7 +38,7 @@ Every suggestion is explained by named friends and their playtime ("Arjun plays 
 
 - Name: Hearsay.
 - Never add advice beyond the suggestions themselves. *(inferred from the owner's other projects)*
-- The owner dislikes decorative scroll and slide animations.
+- Animation everywhere, scroll reveals included, and dark mode by default with bright, contrasting colours (owner's request, 2026-12-23). An earlier note said the owner disliked decorative scroll and slide animations; this request replaces it for Hearsay.
 
 ## Evidence on Hand
 

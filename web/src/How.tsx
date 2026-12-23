@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react'
+import { ZoomFrame } from './Zoom.tsx'
 import { byu, dec, int, METHODS, METHOD_LINES, METHOD_NAMES, own, ownNetwork, sample, type Interval, type Method, type Metric, type Scores } from './results.ts'
 
 const M = byu.methods
@@ -18,46 +20,56 @@ const ablationRows: Row[] = [
 
 /** Tick step giving four to six ticks over the span. */
 function ticks(lo: number, hi: number) {
-  const step = [0.002, 0.005, 0.01, 0.02, 0.05, 0.1].find((s) => (hi - lo) / s <= 6) ?? 0.2
+  const step = [0.0002, 0.0005, 0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1].find((s) => (hi - lo) / s <= 6) ?? 0.2
   const values = []
-  for (let t = Math.ceil(lo / step) * step; t <= hi + 1e-9; t += step) values.push(+t.toFixed(3))
-  return { values, digits: step < 0.01 ? 3 : 2 }
+  for (let t = Math.ceil(lo / step) * step; t <= hi + 1e-9; t += step) values.push(+t.toFixed(4))
+  return { values, digits: step < 0.001 ? 4 : step < 0.01 ? 3 : 2 }
 }
 
-/** Dot-and-interval plot: one row per method, a dot at the mean and a line across the 95% interval. */
+/** Dot-and-interval plot: one row per method, a dot at the mean and a line across the 95% interval.
+ *  Zooms along the score axis; the ticks are recomputed for whatever range is on screen. */
 function DotPlot({ rows, metric, caption }: { rows: Row[]; metric: Metric; caption: string }) {
   const lows = rows.map((r) => r.scores[metric].low)
   const highs = rows.map((r) => r.scores[metric].high)
   const pad = (Math.max(...highs) - Math.min(...lows)) * 0.08
-  const { values: t, digits } = ticks(Math.min(...lows) - pad, Math.max(...highs) + pad)
-  const [lo, hi] = [Math.min(...t, Math.min(...lows) - pad), Math.max(...t, Math.max(...highs) + pad)] // also fine when t is empty
-  const x = (v: number) => `${((v - lo) / (hi - lo)) * 100}%`
+  const base = ticks(Math.min(...lows) - pad, Math.max(...highs) + pad).values
+  const [lo0, hi0] = [Math.min(...base, Math.min(...lows) - pad), Math.max(...base, Math.max(...highs) + pad)] // also fine when there are no ticks
   return (
-    <figure className="dotplot">
+    <figure className="dotplot" data-reveal>
       <figcaption>{caption}</figcaption>
-      <div role="img" aria-label={`${caption} Dot plot with 95% intervals; the same numbers are in the table below.`}>
-        {rows.map((r) => {
-          const s = r.scores[metric]
+      <ZoomFrame label={`${caption} Chart`} xOnly className="dp-frame">
+        {(view, live) => {
+          const lo = lo0 + (hi0 - lo0) * (-view.tx / view.k)
+          const hi = lo0 + (hi0 - lo0) * ((1 - view.tx) / view.k)
+          const { values: t, digits } = ticks(lo, hi)
+          const x = (v: number) => `${((v - lo) / (hi - lo)) * 100}%`
           return (
-            <div key={r.key} className={`dp-row${r.live ? ' live' : ''}`}>
-              <span className="dp-label">{r.label}{r.live && <span className="tag">live</span>}</span>
-              <span className="dp-track">
-                {t.map((v) => <span key={v} className="dp-grid" style={{ left: x(v) }} />)}
-                <span className="dp-ci" style={{ left: x(s.low), width: `calc(${x(s.high)} - ${x(s.low)})` }} />
-                <span className="dp-dot" style={{ left: x(s.mean) }} />
-              </span>
-              <span className="dp-val">{dec(s.mean)}</span>
+            <div role="img" className={live ? 'live-drag' : undefined} aria-label={`${caption} Dot plot with 95% intervals; the same numbers are in the table below.`}>
+              {rows.map((r, i) => {
+                const s = r.scores[metric]
+                return (
+                  <div key={r.key} className={`dp-row${r.live ? ' live' : ''}`} style={{ '--i': i } as CSSProperties}>
+                    <span className="dp-label">{r.label}{r.live && <span className="tag">live</span>}</span>
+                    <span className="dp-track">
+                      {t.map((v) => <span key={v} className="dp-grid" style={{ left: x(v) }} />)}
+                      <span className="dp-ci" style={{ left: x(s.low), width: `calc(${x(s.high)} - ${x(s.low)})` }} />
+                      <span className="dp-dot" style={{ left: x(s.mean) }} />
+                    </span>
+                    <span className="dp-val">{dec(s.mean)}</span>
+                  </div>
+                )
+              })}
+              <div className="dp-row dp-axis" aria-hidden="true">
+                <span />
+                <span className="dp-track">
+                  {t.map((v) => <span key={v} className="dp-tick" style={{ left: x(v) }}>{v.toFixed(digits)}</span>)}
+                </span>
+                <span />
+              </div>
             </div>
           )
-        })}
-        <div className="dp-row dp-axis" aria-hidden="true">
-          <span />
-          <span className="dp-track">
-            {t.map((v) => <span key={v} className="dp-tick" style={{ left: x(v) }}>{v.toFixed(digits)}</span>)}
-          </span>
-          <span />
-        </div>
-      </div>
+        }}
+      </ZoomFrame>
     </figure>
   )
 }
@@ -112,13 +124,13 @@ export default function How() {
         </p>
       </header>
 
-      <nav className="toc" aria-label="On this page">
+      <nav className="toc" aria-label="On this page" data-reveal>
         <ol>
           {SECTIONS.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}
         </ol>
       </nav>
 
-      <section id="how-question" aria-labelledby="how-question-h">
+      <section data-reveal id="how-question" aria-labelledby="how-question-h">
         <h2 id="how-question-h">The question</h2>
         <p>
           Can you suggest a good next game to someone from nothing but their friends: which friends play
@@ -127,7 +139,7 @@ export default function How() {
         </p>
       </section>
 
-      <section id="how-data" aria-labelledby="how-data-h">
+      <section data-reveal id="how-data" aria-labelledby="how-data-h">
         <h2 id="how-data-h">The data</h2>
         <p>
           The main dataset is a sample of a public Steam crawl from 2016 (O'Neill et al., “Condensing
@@ -157,7 +169,7 @@ export default function How() {
         </p>
       </section>
 
-      <section id="how-network" aria-labelledby="how-network-h">
+      <section data-reveal id="how-network" aria-labelledby="how-network-h">
         <h2 id="how-network-h">Network measures</h2>
         <p>
           Every method sees the same view a visitor's lookup gives: the person, their friends, the
@@ -173,7 +185,7 @@ export default function How() {
         </dl>
       </section>
 
-      <section id="how-methods" aria-labelledby="how-methods-h">
+      <section data-reveal id="how-methods" aria-labelledby="how-methods-h">
         <h2 id="how-methods-h">Five methods</h2>
         <p>Games the person already owns are never suggested. Each method ranks the rest by:</p>
         <ol className="methods">
@@ -192,7 +204,7 @@ export default function How() {
         </p>
       </section>
 
-      <section id="how-test" aria-labelledby="how-test-h">
+      <section data-reveal id="how-test" aria-labelledby="how-test-h">
         <h2 id="how-test-h">The test</h2>
         <p>
           A player counts if they have at least {byu.min_played} played games and at least{' '}
@@ -216,7 +228,7 @@ export default function How() {
         </p>
       </section>
 
-      <section id="how-results" aria-labelledby="how-results-h">
+      <section data-reveal id="how-results" aria-labelledby="how-results-h">
         <h2 id="how-results-h">Results</h2>
         <p>
           Test players, {int(byu.test_size)} of them. Personalized PageRank scores highest on all three
@@ -232,7 +244,7 @@ export default function How() {
         <ScoreTable rows={methodRows} first="Method" caption="All methods on the test players: mean and 95% interval." />
       </section>
 
-      <section id="how-live" aria-labelledby="how-live-h">
+      <section data-reveal id="how-live" aria-labelledby="how-live-h">
         <h2 id="how-live-h">Which method is live</h2>
         <p>
           The rule was fixed before any results: the explainable method with the best NDCG@10 on the
@@ -261,7 +273,7 @@ export default function How() {
         </p>
       </section>
 
-      <section id="how-ablations" aria-labelledby="how-ablations-h">
+      <section data-reveal id="how-ablations" aria-labelledby="how-ablations-h">
         <h2 id="how-ablations-h">What each signal adds</h2>
         <p>
           Playtime‑weighted friends was rerun with one signal switched off at a time. Without recent play
@@ -275,7 +287,7 @@ export default function How() {
         <ScoreTable rows={ablationRows} first="Variant" caption="Playtime‑weighted friends with one signal off: mean and 95% interval." />
       </section>
 
-      <section id="how-own" aria-labelledby="how-own-h">
+      <section data-reveal id="how-own" aria-labelledby="how-own-h">
         <h2 id="how-own-h">My own network</h2>
         <p>
           Crawled two friend‑steps out from my account, my network reached {int(ownNetwork.players)} players
@@ -287,7 +299,7 @@ export default function How() {
         </p>
       </section>
 
-      <section id="how-limits" aria-labelledby="how-limits-h">
+      <section data-reveal id="how-limits" aria-labelledby="how-limits-h">
         <h2 id="how-limits-h">Limits</h2>
         <ul className="defs">
           <li>The sample is a 2016 snapshot; games, players and friend lists have all changed since.</li>
