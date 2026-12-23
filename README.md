@@ -2,6 +2,8 @@
 
 Hearsay suggests Steam games from how a person's friends play them. You paste a Steam profile link. It reads your friends' libraries and which of those friends know each other, then ranks games you haven't played. Each suggestion names the friends behind it and how long they've played.
 
+**Try it:** [hearsay-steam.vercel.app](https://hearsay-steam.vercel.app). Your profile and game details must be public on Steam. Lookups aren't stored or logged.
+
 It is a small social and information networks project: a Python recommender, a FastAPI API and a Vite + React site. Every number below comes from the files in [`results/`](results/).
 
 ![Landing page](docs/screenshots/landing-desktop.png)
