@@ -196,7 +196,8 @@ td .swatch { margin-right: var(--s2); }
 .table-wrap { overflow-x: auto; }
 
 .foot { padding-bottom: var(--s5); color: var(--ink-2); font-size: 14px; }
-.foot p { border-top: 1px solid var(--rule); padding-top: var(--s4); }
+.foot p:first-child { border-top: 1px solid var(--rule); padding-top: var(--s4); }
+.foot p + p { margin-top: var(--s1); }
 
 @media (prefers-reduced-motion: no-preference) {
   a, button, input, select, .tabs a { transition: color 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out; }

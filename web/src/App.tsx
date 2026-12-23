@@ -74,6 +74,7 @@ export default function App() {
       </main>
       <footer className="wrap foot">
         <p>Hearsay keeps nothing you look up. Game links go to the Steam store.</p>
+        <p>Open source under the <a href="https://github.com/JDKAL04/hearsay/blob/main/LICENSE">MIT licence</a>. <a href="https://github.com/JDKAL04/hearsay">Source code on GitHub</a>.</p>
       </footer>
     </>
   )
