@@ -6,6 +6,8 @@ Hearsay suggests Steam games from how a person's friends play them. You paste a 
 
 It is a small social and information networks project: a Python recommender, a FastAPI API and a Vite + React site. Every number below comes from the files in [`results/`](results/).
 
+Full reports: [methodology](docs/methodology.md), [evaluation](docs/evaluation.md) and [references](docs/references.md).
+
 ![Landing page](docs/screenshots/landing-desktop.png)
 
 ## The question
